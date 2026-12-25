@@ -1,8 +1,8 @@
-// Vạn Cổ Thiên Tông 0.2.2 — Đợt 1 + tranh ấn được + chống cache trình duyệt.
+// Vạn Cổ Thiên Tông 0.3.0 — Đợt A: giao diện thị trấn ấn được, 9 công trình, 7 tab.
 // Game quản lý tông môn nhẹ: thu nhận đệ tử, giao nhiệm vụ theo ngày,
 // đột phá cảnh giới, nâng công trình, xử lý sự kiện và khôi phục truyền thừa.
 
-const PHIEN_BAN = "0.2.2";
+const PHIEN_BAN = "0.3.0";
 const REALMS = ["Luyện Khí", "Trúc Cơ", "Kim Đan", "Nguyên Anh", "Hóa Thần"];
 // Tu vi cần để đột phá khỏi cảnh giới hiện tại (Luyện Khí -> ... -> Nguyên Anh).
 const TU_VI_CAN = [100, 150, 220, 320];
@@ -37,12 +37,18 @@ const TEN_MAC_DINH = "Vạn Cổ Thiên Tông";
 const TEN_MAC_DINH_CU = ["Thanh Vân Môn", "Tông môn"];
 const MAX_CONG_TRINH = 5;
 const GIA_THU_NHAN = 50;
-const TAB_TONG_MON = "tong-mon";
+const TAB_SON_MON = "son-mon";
 const TAB_DE_TU = "de-tu";
-const TAB_NHAT_KY = "nhat-ky";
+const TAB_KY_NGO = "ky-ngo";
+const TAB_SAN_NGHIEP = "san-nghiep";
+const TAB_LINH_MACH = "linh-mach";
+const TAB_TONG_MON = "tong-mon";
+const TAB_LICH_LUYEN = "lich-luyen";
+const CAC_TAB = [TAB_SON_MON, TAB_DE_TU, TAB_KY_NGO, TAB_SAN_NGHIEP, TAB_LINH_MACH, TAB_TONG_MON, TAB_LICH_LUYEN];
 
 let state = null;
-let tabHienTai = TAB_TONG_MON;
+let tabHienTai = TAB_SON_MON;
+let popupCongTrinh = null;
 let dangKhoiTao = false;
 
 // ---------- Tiện ích ----------
@@ -864,7 +870,8 @@ function batDauMoi() {
     if (!ten) return;
   }
   state = taoGameMoi(ten);
-  tabHienTai = TAB_TONG_MON;
+  tabHienTai = TAB_SON_MON;
+  popupCongTrinh = null;
   capNhat();
 }
 
@@ -919,9 +926,13 @@ function renderChiSo() {
 function renderManHinh() {
   const man = $("man-hinh");
   if (!man) return;
-  if (tabHienTai === TAB_TONG_MON) man.innerHTML = htmlTongMon();
-  else if (tabHienTai === TAB_DE_TU) man.innerHTML = htmlDeTu();
-  else man.innerHTML = htmlNhatKy();
+  if (tabHienTai === TAB_DE_TU) man.innerHTML = htmlDeTu();
+  else if (tabHienTai === TAB_KY_NGO) man.innerHTML = htmlKyNgo();
+  else if (tabHienTai === TAB_SAN_NGHIEP) man.innerHTML = htmlSanNghiep();
+  else if (tabHienTai === TAB_LINH_MACH) man.innerHTML = htmlLinhMach();
+  else if (tabHienTai === TAB_TONG_MON) man.innerHTML = htmlTongMonTab();
+  else if (tabHienTai === TAB_LICH_LUYEN) man.innerHTML = htmlLichLuyen();
+  else man.innerHTML = htmlSonMon();
 
   if (document.querySelectorAll) {
     document.querySelectorAll(".tab").forEach((t) => {
@@ -973,53 +984,143 @@ function htmlMucTieu() {
     </section>`;
 }
 
-function htmlTongMon() {
-  const anh = anhGame("sonMon");
+// 9 công trình trên bản đồ sơn môn, lưới 3x3 khớp tranh.
+const CONG_TRINH = [
+  { id: "tang-kinh", icon: "📚", ten: "Tàng Kinh Các", cot: 0, hang: 0,
+    moTa: "Nơi cất công pháp của tông môn. Cấp càng cao, đệ tử tu luyện càng nhanh và tỉ lệ đột phá càng tốt." },
+  { id: "dai-dien", icon: "🏯", ten: "Đại Điện", cot: 1, hang: 0,
+    moTa: "Chính điện của Vạn Cổ Thiên Tông, nơi thu nhận đệ tử mới vào tông." },
+  { id: "luyen-khi", icon: "⚒️", ten: "Luyện Khí Các", cot: 2, hang: 0,
+    moTa: "Lò rèn pháp khí cho đệ tử. Hệ rèn và trang bị pháp khí mở ở Đợt B (0.4.0)." },
+  { id: "duoc-vien", icon: "🌿", ten: "Dược Viên", cot: 0, hang: 1,
+    moTa: "Vườn linh dược của tông môn. Mỗi cấp sinh thêm lương thực mỗi ngày." },
+  { id: "thien-bi", icon: "🗿", ten: "Thiên Bi Đài", cot: 1, hang: 1,
+    moTa: "Đài đá giữa sơn môn, nơi khôi phục 9 mảnh Thiên Bi của truyền thừa Vạn Cổ. Hệ Thiên Bi mở ở Đợt E (0.7.0)." },
+  { id: "luyen-dan", icon: "⚗️", ten: "Luyện Đan Phòng", cot: 2, hang: 1,
+    moTa: "Phòng luyện đan dược giúp đệ tử hồi thương và tăng tu vi. Hệ đan dược mở ở Đợt B (0.4.0)." },
+  { id: "linh-thu", icon: "🐼", ten: "Linh Thú Viên", cot: 0, hang: 2,
+    moTa: "Khu nuôi linh thú, có gấu trúc hộ tông. Hệ linh thú mở ở đợt sau." },
+  { id: "dien-vo", icon: "⚔️", ten: "Diễn Võ Trường", cot: 1, hang: 2,
+    moTa: "Sân luyện võ của đệ tử. Giao nhiệm vụ tu luyện, săn yêu thú và nghỉ ngơi tại tab Đệ Tử." },
+  { id: "phuong-thi", icon: "🏮", ten: "Sơn Hạ Phường Thị", cot: 2, hang: 2,
+    moTa: "Chợ dưới chân núi, nơi mua bán và đầu tư sản nghiệp. Hệ Sản Nghiệp mở ở Đợt C (0.5.0)." },
+];
+
+function chipCongTrinh(ct) {
   const soDe = `${state.deTu.length}/${maxDeTu(state)}`;
+  if (ct.id === "tang-kinh") return `${ct.icon} ${ct.ten} · Cấp ${state.tangKinh}/${MAX_CONG_TRINH}`;
+  if (ct.id === "duoc-vien") return `${ct.icon} ${ct.ten} · Cấp ${state.duocVien}/${MAX_CONG_TRINH}`;
+  if (ct.id === "dai-dien") return `${ct.icon} ${ct.ten} · ${soDe}`;
+  if (ct.id === "dien-vo") return `${ct.icon} ${ct.ten} · ${soDe}`;
+  return `${ct.icon} ${ct.ten}`;
+}
+
+function htmlSonMon() {
+  const anh = anhGame("sonMon");
+  const vung = CONG_TRINH.map((ct) => {
+    const left = (0.5 + ct.cot * 33.3).toFixed(1);
+    const top = (0.5 + ct.hang * 33.3).toFixed(1);
+    return `
+        <button type="button" class="vung-an" style="left:${left}%;top:${top}%;width:32.5%;height:32.5%"
+          data-action="mo-cong-trinh" data-id="${ct.id}"
+          aria-label="${ct.ten}, chạm để mở">
+          <span class="chip-tranh">${chipCongTrinh(ct)}</span>
+        </button>`;
+  }).join("");
   return `
     <section class="canh">
       ${anh ? `
-      <div class="tranh-son-mon">
-        <img class="anh-son-mon" src="${thoat(anh)}" alt="Sơn môn ${thoat(state.ten)}">
-        <button type="button" class="vung-an vung-tang-kinh" data-action="nang-cap" data-loai="tangKinh" aria-label="Tàng Kinh Các, cấp ${state.tangKinh}/${MAX_CONG_TRINH}, chạm để nâng cấp">
-          <span class="chip-tranh">📚 Tàng Kinh Các · Cấp ${state.tangKinh}/${MAX_CONG_TRINH}</span>
-        </button>
-        <button type="button" class="vung-an vung-dai-dien" data-action="thu-nhan" aria-label="Đại Điện, ${soDe} đệ tử, chạm để thu nhận đệ tử">
-          <span class="chip-tranh">🏯 Đại Điện · ${soDe} đệ tử</span>
-        </button>
-        <button type="button" class="vung-an vung-duoc-vien" data-action="nang-cap" data-loai="duocVien" aria-label="Dược Viên, cấp ${state.duocVien}/${MAX_CONG_TRINH}, chạm để nâng cấp">
-          <span class="chip-tranh">🌿 Dược Viên · Cấp ${state.duocVien}/${MAX_CONG_TRINH}</span>
-        </button>
-        <button type="button" class="vung-an vung-de-tu" data-action="mo-tab" data-tab="${TAB_DE_TU}" aria-label="Đình đệ tử, ${soDe} đệ tử, chạm để mở tab Đệ Tử">
-          <span class="chip-tranh">👥 Đệ Tử · ${soDe}</span>
-        </button>
+      <div class="tranh-son-mon ban-do">
+        <img class="anh-son-mon anh-ban-do" src="${thoat(anh)}" alt="Bản đồ sơn môn ${thoat(state.ten)}">
+        ${vung}
       </div>
       <p class="goi-y-tranh">👆 Chạm vào công trình trong tranh để thao tác</p>` : ""}
       <div class="canh-chu">
         <div class="canh-ten">${thoat(state.ten)}</div>
         <div class="canh-phu">Ngày ${thoat(state.ngay)} · ${state.deTu.length}/${maxDeTu(state)} đệ tử · Danh vọng ${thoat(state.danhVong)} · Khôi phục truyền thừa Vạn Cổ</div>
       </div>
-      <div class="luoi-toa-nha">
-        <button class="toa-nha" data-action="thu-nhan">
-          <span class="icon">🏯</span>
-          <span class="ten">Đại Điện</span>
-          <span class="phu">Thu nhận · ${GIA_THU_NHAN} linh thạch · ${state.deTu.length}/${maxDeTu(state)}</span>
-        </button>
-        <button class="toa-nha" data-action="nang-cap" data-loai="tangKinh">
-          <span class="icon">📚</span>
-          <span class="ten">Tàng Kinh Các</span>
-          <span class="phu">${capPhu("tangKinh")}</span>
-        </button>
-        <button class="toa-nha" data-action="nang-cap" data-loai="duocVien">
-          <span class="icon">🌿</span>
-          <span class="ten">Dược Viên</span>
-          <span class="phu">${capPhu("duocVien")}</span>
-        </button>
-      </div>
     </section>
     ${htmlBaoCao()}
     ${htmlMucTieu()}
+    ${htmlPopupCongTrinh()}`;
+}
+
+function htmlPopupCongTrinh() {
+  const ct = CONG_TRINH.find((c) => c.id === popupCongTrinh);
+  if (!ct) return "";
+  const soDe = `${state.deTu.length}/${maxDeTu(state)}`;
+  let trangThai = "";
+  let hanhDong = "";
+  if (ct.id === "dai-dien") {
+    trangThai = `<p>👥 Đệ tử hiện tại: <strong>${soDe}</strong> · Linh thạch: <strong>${thoat(state.linhThach)}</strong></p>
+      <p class="mo">Thu nhận chọn 1 trong 3 ứng viên mở ở Đợt B (0.4.0).</p>`;
+    hanhDong = `<button class="nut nut-popup" data-action="thu-nhan">Thu nhận đệ tử · ${GIA_THU_NHAN} linh thạch</button>`;
+  } else if (ct.id === "tang-kinh" || ct.id === "duoc-vien") {
+    const loai = ct.id === "tang-kinh" ? "tangKinh" : "duocVien";
+    const cap = state[loai];
+    trangThai = `<p>${ct.icon} ${capPhu(loai)} · Linh thạch: <strong>${thoat(state.linhThach)}</strong></p>`;
+    hanhDong = cap >= MAX_CONG_TRINH
+      ? `<button class="nut nut-popup" disabled>Đã đạt cấp tối đa</button>`
+      : `<button class="nut nut-popup" data-action="nang-cap" data-loai="${loai}">Nâng cấp · ${100 * (cap + 1)} linh thạch</button>`;
+  } else if (ct.id === "dien-vo") {
+    const san = state.deTu.filter((d) => d.nhiemVu === "saYeuThu").length;
+    const tu = state.deTu.filter((d) => d.nhiemVu === "tuLuyen").length;
+    trangThai = `<p>👥 Đệ tử: <strong>${soDe}</strong> · Tu luyện: <strong>${tu}</strong> · Săn yêu thú: <strong>${san}</strong></p>`;
+    hanhDong = `<button class="nut nut-popup" data-action="mo-tab" data-tab="${TAB_DE_TU}">Giao nhiệm vụ cho đệ tử</button>`;
+  } else if (ct.id === "thien-bi") {
+    trangThai = htmlMucTieu();
+    hanhDong = `<button class="nut nut-popup" data-action="mo-tab" data-tab="${TAB_TONG_MON}">Xem mục tiêu và nhật ký tông môn</button>`;
+  } else if (ct.id === "phuong-thi") {
+    trangThai = `<p>💎 Linh thạch: <strong>${thoat(state.linhThach)}</strong> · 🌾 Lương thực: <strong>${thoat(state.luongThuc)}</strong></p>`;
+    hanhDong = `<button class="nut nut-popup" data-action="mo-tab" data-tab="${TAB_SAN_NGHIEP}">Xem tab Sản Nghiệp</button>`;
+  } else {
+    trangThai = `<p class="mo">Công trình này chưa mở hệ chơi trong bản 0.3.0.</p>`;
+  }
+  return `
+    <div class="popup-nen" data-action="dong-popup">
+      <div class="popup-sheet" role="dialog" aria-label="${ct.ten}">
+        <div class="popup-tay"></div>
+        <button type="button" class="popup-dong" data-action="dong-popup" aria-label="Đóng">✕</button>
+        <h3>${ct.icon} ${ct.ten}</h3>
+        <p>${ct.moTa}</p>
+        ${trangThai}
+        ${hanhDong}
+      </div>
+    </div>`;
+}
+
+function htmlKyNgo() {
+  return `<section class="the"><h3>✨ Kỳ Ngộ</h3>
+    <p class="mo">Sự kiện kỳ ngộ xuất hiện khi qua ngày. Hệ kỳ ngộ thẻ tranh nhiều lựa chọn mở rộng ở Đợt C (0.5.0).</p></section>
     ${htmlSuKien()}`;
+}
+
+function htmlSanNghiep() {
+  return `<section class="the"><h3>🏮 Sản Nghiệp</h3>
+    <p>Đầu tư vào trà lâu, dược phố, mỏ linh thạch và tiêu cục dưới Sơn Hạ Phường Thị, nhận lãi theo ngày.</p>
+    <p>💎 Linh thạch hiện có: <strong>${thoat(state.linhThach)}</strong> · 🌾 Lương thực: <strong>${thoat(state.luongThuc)}</strong> · ⭐ Danh vọng: <strong>${thoat(state.danhVong)}</strong></p>
+    <p class="mo">Hệ Sản Nghiệp mở ở Đợt C (0.5.0). Bản 0.3.0 chưa đầu tư được, số liệu trên là tài nguyên thật hiện tại của tông môn.</p></section>`;
+}
+
+function htmlLinhMach() {
+  return `<section class="the"><h3>💠 Linh Mạch</h3>
+    <p>Mua bán phần linh mạch, giá dao động theo linh khí thiên địa, có biểu đồ và chỉ số tổng.</p>
+    <p>📚 Tàng Kinh Các: <strong>Cấp ${state.tangKinh}/${MAX_CONG_TRINH}</strong> · 🌿 Dược Viên: <strong>Cấp ${state.duocVien}/${MAX_CONG_TRINH}</strong> · 💎 Linh thạch: <strong>${thoat(state.linhThach)}</strong></p>
+    <p class="mo">Hệ Linh Mạch mở ở Đợt D (0.6.0). Bản 0.3.0 chưa mua bán được.</p></section>`;
+}
+
+function htmlTongMonTab() {
+  return `${htmlMucTieu()}
+    <section class="the"><h3>📜 Nhật Ký Tông Môn</h3>${htmlNhatKy()}</section>`;
+}
+
+function htmlLichLuyen() {
+  const san = state.deTu.filter((d) => d.nhiemVu === "saYeuThu").length;
+  return `<section class="the"><h3>🗺️ Lịch Luyện</h3>
+    <p>Cử đội đệ tử xuống núi lịch luyện và mang hàng buôn giữa các vùng, nơi nào đang khát hàng thì giá cao.</p>
+    <p>👥 Đệ tử: <strong>${state.deTu.length}/${maxDeTu(state)}</strong> · Đang săn yêu thú: <strong>${san}</strong></p>
+    <p class="mo">Bản đồ Lịch Luyện mở ở Đợt D (0.6.0). Hiện tại đệ tử săn yêu thú quanh sơn môn qua nhiệm vụ ở tab Đệ Tử.</p>
+    <button class="nut nut-popup" data-action="mo-tab" data-tab="${TAB_DE_TU}">Giao nhiệm vụ săn yêu thú</button></section>`;
 }
 
 function htmlSuKien() {
@@ -1062,13 +1163,19 @@ function htmlDeTu() {
     const tuyChon = Object.entries(NHIEM_VU)
       .map(([k, v]) => `<option value="${k}"${k === d.nhiemVu ? " selected" : ""}>${v}</option>`)
       .join("");
+    const sao = "★".repeat(Math.max(0, Math.min(5, d.tuChat))) + "☆".repeat(Math.max(0, 5 - Math.min(5, d.tuChat)));
+    const mat = ["🧑", "👩", "🧒", "👧", "🧙"][Math.abs(d.id) % 5];
     return `
-      <div class="the">
-        <div class="dong-tren">
-          <strong>${thoat(d.ten)}</strong>
+      <div class="the the-de-tu">
+        <div class="de-tu-dau">
+          <div class="de-tu-avatar" aria-hidden="true">${mat}</div>
+          <div class="de-tu-ten">
+            <strong>${thoat(d.ten)}</strong>
+            <div class="mo">Tư chất <span class="sao">${sao}</span> ${thoat(d.tuChat)}/5</div>
+          </div>
           <span class="canh-gioi">${REALMS[d.canhGioi]}</span>
         </div>
-        <div class="mo">Tư chất ${thoat(d.tuChat)}/5 · ${tinhTrang} · Trung thành ${thoat(d.trungThanh)}/100${sungSuc}</div>
+        <div class="mo">${tinhTrang} · Trung thành ${thoat(d.trungThanh)}/100${sungSuc}</div>
         <div class="thanh"><div style="width:${phanTram}%"></div></div>
         <div class="mo">${dongTuVi}</div>
         <div class="hang">
@@ -1119,10 +1226,18 @@ function ganSuKienGiaoDien() {
     const nut = e.target.closest ? e.target.closest("[data-action]") : null;
     if (!nut) return;
     const hanhDong = nut.dataset.action;
-    if (hanhDong === "thu-nhan") thuNhan();
+    if (hanhDong === "mo-cong-trinh") {
+      popupCongTrinh = nut.dataset.id;
+      renderManHinh();
+    } else if (hanhDong === "dong-popup") {
+      if (nut.classList && nut.classList.contains("popup-nen") && e.target !== nut) return;
+      popupCongTrinh = null;
+      renderManHinh();
+    } else if (hanhDong === "thu-nhan") thuNhan();
     else if (hanhDong === "nang-cap") nangCapCongTrinh(nut.dataset.loai);
     else if (hanhDong === "mo-tab") {
-      tabHienTai = nut.dataset.tab === TAB_DE_TU ? TAB_DE_TU : TAB_TONG_MON;
+      tabHienTai = CAC_TAB.includes(nut.dataset.tab) ? nut.dataset.tab : TAB_SON_MON;
+      popupCongTrinh = null;
       renderManHinh();
     }
     else if (hanhDong === "dot-pha") dotPha(Number(nut.dataset.id));
@@ -1166,6 +1281,7 @@ try {
     quaNgay, thuNhan, nangCapCongTrinh, dotPha, doiNhiemVu, chonSuKien,
     batDauMoi, capNhat, taiGame, luuGame, taoTrangThaiMoi, taoDeTu,
     maxDeTu, tuViCan, tiLeDotPha, chuanHoaTrangThai, kiemTraMucTieu,
+    CAC_TAB, CONG_TRINH, htmlSonMon, htmlPopupCongTrinh,
   });
 } catch (e) {
   // Môi trường không cho gắn global thì game trong trình duyệt vẫn chạy bình thường.

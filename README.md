@@ -2,13 +2,13 @@
 
 Game quản lý tông môn tu tiên chạy trên trình duyệt. Bạn là Tông chủ, thu nhận đệ tử, giao nhiệm vụ, đưa họ đột phá cảnh giới và khôi phục truyền thừa Vạn Cổ.
 
-**Phiên bản hiện tại: 0.2.2 (Đợt 1 + tranh sơn môn ấn được + chống cache)**
+**Phiên bản hiện tại: 0.3.0 (Đợt A — giao diện thị trấn ấn được)**
 
 ## Cách chơi
 
-Mỗi lượt là một ngày. Bạn đặt nhiệm vụ cho từng đệ tử rồi bấm **Qua ngày**. Sau mỗi ngày, tab Tông Môn hiện báo cáo tóm tắt và mục tiêu tông môn kèm thưởng.
+Mỗi lượt là một ngày. Bạn đặt nhiệm vụ cho từng đệ tử rồi bấm **Qua ngày**. Sau mỗi ngày, tab Sơn Môn hiện báo cáo tóm tắt và mục tiêu tông môn kèm thưởng.
 
-Tranh sơn môn ở tab Tông Môn **ấn được**: chạm **Đại Điện** (giữa tranh) để thu nhận đệ tử, **Tàng Kinh Các** (trái trên) và **Dược Viên** (trái dưới) để nâng cấp, **đình đệ tử** (bên phải) để mở tab Đệ Tử. Ba nút công trình dưới tranh vẫn giữ nguyên như cũ.
+Màn **Sơn Môn** là tranh bản đồ tông môn kiểu thị trấn: **9 công trình có nhãn nổi trên tranh, chạm vào mở bảng trượt lên** — Đại Điện thu nhận đệ tử, Tàng Kinh Các/Dược Viên nâng cấp, Diễn Võ Trường giao nhiệm vụ, Thiên Bi Đài xem mục tiêu; Luyện Đan Phòng, Luyện Khí Các, Linh Thú Viên và Sơn Hạ Phường Thị hiện thông tin và đợt sẽ mở hệ chơi. Thanh tài nguyên cố định trên cùng, **7 tab dưới cùng**: Sơn Môn, Đệ Tử, Kỳ Ngộ (sự kiện), Sản Nghiệp (mở Đợt C), Linh Mạch (mở Đợt D), Tông Môn (mục tiêu + nhật ký), Lịch Luyện (mở Đợt D).
 
 - **Tu luyện:** đệ tử tăng tu vi. Tu vi cần để đột phá tăng theo cảnh giới: 100 → 150 → 220 → 320. Tu vi dư khi đột phá được giữ lại một nửa.
 - **Săn yêu thú:** kiếm linh thạch và danh vọng, phần thưởng/rủi ro theo cảnh giới, có thể bị thương.
@@ -37,6 +37,8 @@ Tiến trình được lưu tự động trong trình duyệt (save v3, tự chu
 - `assets.js`: ảnh sơn môn và ảnh sự kiện đã tối ưu, nhúng dạng base64 để mở file offline vẫn có ảnh và push qua GitHub connector dạng text được
 
 ## Lịch sử phiên bản
+
+- **0.3.0 (Đợt A):** giao diện thị trấn ấn được — tranh bản đồ sơn môn mới 9 công trình có nhãn chạm mở popup sheet (Đại Điện thu nhận, Tàng Kinh Các/Dược Viên nâng cấp, Diễn Võ Trường giao nhiệm vụ, Thiên Bi Đài mục tiêu, 4 công trình còn lại ghi rõ đợt mở), thanh tài nguyên cố định trên cùng, 7 tab Sơn Môn/Đệ Tử/Kỳ Ngộ/Sản Nghiệp/Linh Mạch/Tông Môn/Lịch Luyện, thẻ đệ tử kiểu thẻ nhân vật; giữ nguyên logic cân bằng và save v3 cũ, chống cache `?v=0.3.0`.
 
 - **0.2.2:** chống cache trình duyệt — `index.html` nạp `style.css`/`assets.js`/`game.js` kèm `?v=0.2.2` và meta no-cache để máy đã chơi bản cũ tự lên bản mới, không kẹt phiên bản cũ. Mỗi bản phát hành sau phải tăng `?v=` trong `index.html` theo đúng số phiên bản.
 - **0.2.1:** tranh sơn môn ấn được với 4 vùng chạm (Đại Điện thu nhận, Tàng Kinh Các/Dược Viên nâng cấp, đình đệ tử mở tab Đệ Tử), chip nhãn nổi hiện số đệ tử/cấp công trình theo trạng thái thật, hiệu ứng chạm sáng viền; giữ nguyên 3 nút công trình dưới tranh và save v3 cũ.
