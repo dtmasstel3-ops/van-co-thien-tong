@@ -546,3 +546,31 @@ body {
   .tab .ten-tab { font-size: .56rem; }
   .chi-so { top: 74px; }
 }
+
+/* ---------- 0.4.0 Đợt B: ứng viên, kho đan, pháp khí ---------- */
+.luoi-ung-vien { display: grid; grid-template-columns: 1fr; gap: 10px; margin-top: 10px; }
+.the-ung-vien {
+  background: #fffdf5; border: 2px solid var(--vien-nhat);
+  border-radius: 14px; padding: 10px 12px;
+}
+.the-ung-vien p { margin: 3px 0; }
+.ung-vien-dau { display: flex; align-items: center; gap: 8px; font-size: 1.05rem; }
+.canh-bao { color: var(--do); font-weight: 700; }
+.nut-phu { background: linear-gradient(#fdf6e0, #ecd9a8); }
+.the-kho {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  background: #fffdf5; border: 2px solid var(--vien-nhat);
+  border-radius: 14px; padding: 10px 12px; margin-top: 10px;
+}
+.the-kho p { margin: 3px 0 0; }
+.the-kho .nut { flex-shrink: 0; max-width: 46%; white-space: normal; line-height: 1.3; }
+.kho-tieu-de { margin: 16px 0 4px; font-size: 1rem; }
+.hang-dan { flex-wrap: wrap; }
+.nut-nho { flex: 1; min-width: 30%; padding: 8px 6px; font-size: .82rem; white-space: normal; line-height: 1.3; }
+.nut-mo { opacity: .5; }
+.chon-phap-khi { width: 100%; }
+@media (max-width: 420px) {
+  .the-kho { flex-direction: column; align-items: stretch; }
+  .the-kho .nut { max-width: none; width: 100%; }
+  .nut-nho { min-width: 45%; }
+}
