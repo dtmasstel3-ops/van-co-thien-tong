@@ -1,8 +1,8 @@
-// Vạn Cổ Thiên Tông 0.4.0 — Đợt B: đệ tử có hồn, chọn 1 trong 3, đan dược, pháp khí.
+// Vạn Cổ Thiên Tông 0.5.0 — Đợt C: kỳ ngộ thẻ tranh mỗi ngày, sản nghiệp đầu tư.
 // Game quản lý tông môn nhẹ: thu nhận đệ tử, giao nhiệm vụ theo ngày,
 // đột phá cảnh giới, nâng công trình, xử lý sự kiện và khôi phục truyền thừa.
 
-const PHIEN_BAN = "0.4.0";
+const PHIEN_BAN = "0.5.0";
 const REALMS = ["Luyện Khí", "Trúc Cơ", "Kim Đan", "Nguyên Anh", "Hóa Thần"];
 // Tu vi cần để đột phá khỏi cảnh giới hiện tại (Luyện Khí -> ... -> Nguyên Anh).
 const TU_VI_CAN = [100, 150, 220, 320];
@@ -228,25 +228,25 @@ const SU_KIEN = [
     moTa: "Đan dược này luyện từ linh thảo trăm năm, chỉ người có duyên mới mua được.",
     lua: [
       {
-        nhan: "Mua một viên (-40 linh thạch, +30 tu vi cho 1 đệ tử ngẫu nhiên)",
+        nhan: "Mua một viên (-40 linh thạch, +18 tu vi cho 1 đệ tử ngẫu nhiên)",
         ap: (s) => {
           const d = chonNgau(s.deTu);
           if (!d) return thatBai("Tông môn chưa có đệ tử để dùng đan dược.");
           if (s.linhThach < 40) return thatBai("Không đủ 40 linh thạch.");
           s.linhThach -= 40;
-          d.tuVi += 30;
-          return thanhCong(`${d.ten} dùng đan dược, tăng 30 tu vi.`);
+          d.tuVi += 18;
+          return thanhCong(`${d.ten} dùng đan dược, tăng 18 tu vi.`);
         },
       },
       {
-        nhan: "Đổi dược liệu (-20 lương thực, +15 tu vi cho 1 đệ tử ngẫu nhiên)",
+        nhan: "Đổi dược liệu (-20 lương thực, +10 tu vi cho 1 đệ tử ngẫu nhiên)",
         ap: (s) => {
           const d = chonNgau(s.deTu);
           if (!d) return thatBai("Tông môn chưa có đệ tử để dùng dược liệu.");
           if (s.luongThuc < 20) return thatBai("Không đủ 20 lương thực.");
           s.luongThuc -= 20;
-          d.tuVi += 15;
-          return thanhCong(`Tông môn đổi được dược liệu, ${d.ten} tăng 15 tu vi.`);
+          d.tuVi += 10;
+          return thanhCong(`Tông môn đổi được dược liệu, ${d.ten} tăng 10 tu vi.`);
         },
       },
       {
@@ -299,14 +299,14 @@ const SU_KIEN = [
     moTa: "Một thương đoàn nghỉ chân trước cổng, muốn mua linh dược của tông môn.",
     lua: [
       {
-        nhan: "Bán linh dược (-30 lương thực, +55 linh thạch)",
+        nhan: "Bán linh dược (-30 lương thực, +45 linh thạch)",
         ap: (s) => {
           if (s.luongThuc < 30) {
             return thatBai("Không đủ 30 lương thực để bán linh dược.");
           }
           s.luongThuc -= 30;
-          s.linhThach += 55;
-          return thanhCong("Tông môn bán linh dược, tốn 30 lương thực, nhận 55 linh thạch.");
+          s.linhThach += 45;
+          return thanhCong("Tông môn bán linh dược, tốn 30 lương thực, nhận 45 linh thạch.");
         },
       },
       {
@@ -330,12 +330,12 @@ const SU_KIEN = [
     moTa: "Trong đêm yên tĩnh, một đệ tử bỗng có cảm ngộ, cả tông môn đều thức giấc.",
     lua: [
       {
-        nhan: "Cho ngộ đạo (+25 tu vi cho 1 đệ tử ngẫu nhiên)",
+        nhan: "Cho ngộ đạo (+15 tu vi cho 1 đệ tử ngẫu nhiên)",
         ap: (s) => {
           const d = chonNgau(s.deTu);
           if (!d) return thatBai("Tông môn chưa có đệ tử.");
-          d.tuVi += 25;
-          return thanhCong(`${d.ten} ngộ đạo, tăng 25 tu vi.`);
+          d.tuVi += 15;
+          return thanhCong(`${d.ten} ngộ đạo, tăng 15 tu vi.`);
         },
       },
       {
@@ -357,20 +357,535 @@ const SU_KIEN = [
       },
     ],
   },
+  {
+    id: "bi-tich",
+    tieu: "Đệ tử nhặt được bí tịch",
+    moTa: "Một đệ tử quét dọn Tàng Kinh Các, phát hiện cuốn bí tịch cũ kẹp sau giá sách.",
+    lua: [
+      {
+        nhan: "Cho đệ tử nghiên cứu (-15 linh thạch mua giấy mực, +10 tu vi cho 1 đệ tử ngẫu nhiên)",
+        ap: (s) => {
+          const d = chonNgau(s.deTu);
+          if (!d) return thatBai("Tông môn chưa có đệ tử.");
+          if (s.linhThach < 15) return thatBai("Không đủ 15 linh thạch.");
+          s.linhThach -= 15;
+          d.tuVi += 10;
+          return thanhCong(`${d.ten} nghiên cứu bí tịch, tăng 10 tu vi.`);
+        },
+      },
+      {
+        nhan: "Cất vào Tàng Kinh Các (+3 danh vọng)",
+        ap: (s) => {
+          s.danhVong += 3;
+          return thanhCong("Bí tịch được cất giữ cẩn thận, danh vọng tăng 3.");
+        },
+      },
+      {
+        nhan: "Bán cho tiệm sách sơn hạ (+18 linh thạch, -2 danh vọng)",
+        ap: (s) => {
+          s.linhThach += 18;
+          s.danhVong = Math.max(0, s.danhVong - 2);
+          return thanhCong("Bán bí tịch được 18 linh thạch, nhưng danh vọng giảm 2.");
+        },
+      },
+    ],
+  },
+  {
+    id: "yeu-thu-lac",
+    tieu: "Yêu thú lạc vào sơn môn",
+    moTa: "Một con yêu thú nhỏ bị thương chạy lạc vào sân, mắt nhìn đệ tử đầy cảnh giác.",
+    lua: [
+      {
+        nhan: "Chữa trị rồi thả đi (-15 lương thực, +4 danh vọng)",
+        ap: (s) => {
+          if (s.luongThuc < 15) return thatBai("Không đủ 15 lương thực.");
+          s.luongThuc -= 15;
+          s.danhVong += 4;
+          return thanhCong("Yêu thú được chữa trị rồi thả về rừng, danh vọng tăng 4.");
+        },
+      },
+      {
+        nhan: "Đuổi đi (70% không sao, 30% đệ tử bị thương 1 ngày)",
+        ap: (s) => {
+          const d = chonNgau(s.deTu.filter((x) => x.thuongTich === 0));
+          if (d && ngauNhien(100) < 30) {
+            d.thuongTich = 1;
+            return thanhCong(`Yêu thú hoảng loạn cào ${d.ten} bị thương 1 ngày rồi chạy mất.`);
+          }
+          return thanhCong("Yêu thú tự chạy khỏi sơn môn, không ai bị thương.");
+        },
+      },
+      {
+        nhan: "Thu phục lấy nội đan (60% +25 linh thạch, 40% đệ tử bị thương 2 ngày)",
+        ap: (s) => {
+          const d = chonNgau(s.deTu.filter((x) => x.thuongTich === 0));
+          if (!d) return thatBai("Không có đệ tử khỏe mạnh để ra tay.");
+          if (ngauNhien(100) < 60) {
+            s.linhThach += 25;
+            return thanhCong(`${d.ten} thu phục yêu thú, bán nội đan được 25 linh thạch.`);
+          }
+          d.thuongTich = 2;
+          return thanhCong(`Yêu thú vùng vẫy làm ${d.ten} bị thương 2 ngày rồi trốn thoát.`);
+        },
+      },
+    ],
+  },
+  {
+    id: "khach-giang-ho",
+    tieu: "Khách giang hồ xin tá túc",
+    moTa: "Một kiếm khách phong trần ghé sơn môn, xin nghỉ một đêm và hứa sẽ hậu tạ.",
+    lua: [
+      {
+        nhan: "Tiếp đãi chu đáo (-20 lương thực, +5 danh vọng, đệ tử trung thành +3)",
+        ap: (s) => {
+          if (s.luongThuc < 20) return thatBai("Không đủ 20 lương thực.");
+          s.luongThuc -= 20;
+          s.danhVong += 5;
+          s.deTu.forEach((d) => { d.trungThanh = kep(d.trungThanh + 3, 0, 100); });
+          return thanhCong("Kiếm khách cảm kích, danh vọng tăng 5, đệ tử thêm gắn bó (trung thành +3).");
+        },
+      },
+      {
+        nhan: "Cho nghỉ ở nhà khách (-10 linh thạch, 50% được tặng 20 linh thạch, 50% chỉ được lời cảm ơn)",
+        ap: (s) => {
+          if (s.linhThach < 10) return thatBai("Không đủ 10 linh thạch.");
+          s.linhThach -= 10;
+          if (ngauNhien(2) === 0) {
+            s.linhThach += 20;
+            return thanhCong("Kiếm khách hậu tạ 20 linh thạch trước khi rời đi.");
+          }
+          return thanhCong("Kiếm khách cảm ơn rồi lặng lẽ rời đi lúc bình minh.");
+        },
+      },
+      {
+        nhan: "Từ chối khéo (không tốn gì)",
+        ap: () => thanhCong("Kiếm khách gật đầu, xuống núi tìm quán trọ."),
+      },
+    ],
+  },
+  {
+    id: "mua-linh-khi",
+    tieu: "Mưa linh khí",
+    moTa: "Mây ngũ sắc tụ trên đỉnh núi, linh khí dày đặc như sương sớm, hiếm gặp trong năm.",
+    lua: [
+      {
+        nhan: "Cho toàn tông bế quan hứng linh khí (mọi đệ tử +3 tu vi)",
+        ap: (s) => {
+          if (!s.deTu.length) return thatBai("Tông môn chưa có đệ tử.");
+          s.deTu.forEach((d) => { d.tuVi += 3; });
+          return thanhCong("Toàn tông hứng mưa linh khí, mỗi đệ tử tăng 3 tu vi.");
+        },
+      },
+      {
+        nhan: "Hứng linh khí tưới Dược Viên (+20 lương thực)",
+        ap: (s) => {
+          s.luongThuc += 20;
+          return thanhCong("Dược Viên được tưới linh khí, thu thêm 20 lương thực.");
+        },
+      },
+      {
+        nhan: "Kết tụ linh thạch (-10 lương thực bày trận, +20 linh thạch)",
+        ap: (s) => {
+          if (s.luongThuc < 10) return thatBai("Không đủ 10 lương thực để bày trận.");
+          s.luongThuc -= 10;
+          s.linhThach += 20;
+          return thanhCong("Trận pháp kết tụ được 20 linh thạch từ mưa linh khí.");
+        },
+      },
+    ],
+  },
+  {
+    id: "mo-lo-thien",
+    tieu: "Mỏ linh thạch lộ thiên",
+    moTa: "Đệ tử tuần núi phát hiện vệt quặng linh thạch lộ ra sau cơn mưa lớn.",
+    lua: [
+      {
+        nhan: "Khai thác ngay (-20 lương thực nuôi thợ, +25 linh thạch)",
+        ap: (s) => {
+          if (s.luongThuc < 20) return thatBai("Không đủ 20 lương thực.");
+          s.luongThuc -= 20;
+          s.linhThach += 25;
+          return thanhCong("Khai thác được 25 linh thạch từ mỏ lộ thiên.");
+        },
+      },
+      {
+        nhan: "Phái đệ tử đào sâu (65% +32 linh thạch, 35% đệ tử bị thương 2 ngày)",
+        ap: (s) => {
+          const d = chonNgau(s.deTu.filter((x) => x.thuongTich === 0));
+          if (!d) return thatBai("Không có đệ tử khỏe mạnh để đào mỏ.");
+          if (ngauNhien(100) < 65) {
+            s.linhThach += 32;
+            return thanhCong(`${d.ten} đào sâu trúng mạch quặng, thu 32 linh thạch.`);
+          }
+          d.thuongTich = 2;
+          return thanhCong(`Đất đá sạt xuống làm ${d.ten} bị thương 2 ngày, mỏ phải tạm đóng.`);
+        },
+      },
+      {
+        nhan: "Báo quan phủ sơn hạ (+4 danh vọng)",
+        ap: (s) => {
+          s.danhVong += 4;
+          return thanhCong("Quan phủ khen tông môn ngay thẳng, danh vọng tăng 4.");
+        },
+      },
+    ],
+  },
+  {
+    id: "tong-ban-cau-vien",
+    tieu: "Tông bạn cầu viện",
+    moTa: "Tông môn lân cận bị yêu thú quấy phá, sai đệ tử mang thư đến cầu viện.",
+    lua: [
+      {
+        nhan: "Phái đệ tử trợ giúp (+8 danh vọng, 1 đệ tử khỏe bị thương 1 ngày; không có ai khỏe thì -3 danh vọng)",
+        ap: (s) => {
+          const d = chonNgau(s.deTu.filter((x) => x.thuongTich === 0));
+          if (!d) {
+            s.danhVong = Math.max(0, s.danhVong - 3);
+            return thanhCong("Không có đệ tử khỏe mạnh để trợ giúp, danh vọng giảm 3.");
+          }
+          d.thuongTich = 1;
+          s.danhVong += 8;
+          return thanhCong(`${d.ten} trợ giúp tông bạn đẩy lui yêu thú, danh vọng tăng 8, bị thương nhẹ 1 ngày.`);
+        },
+      },
+      {
+        nhan: "Tặng đan dược ứng cứu (-1 Tụ Linh Đan trong kho, +6 danh vọng)",
+        ap: (s) => {
+          if (!s.khoDan || !s.khoDan.tuLinh) return thatBai("Kho đan chưa có Tụ Linh Đan.");
+          s.khoDan.tuLinh--;
+          s.danhVong += 6;
+          return thanhCong("Tặng 1 Tụ Linh Đan cho tông bạn, danh vọng tăng 6.");
+        },
+      },
+      {
+        nhan: "Khéo léo từ chối (-2 danh vọng)",
+        ap: (s) => {
+          s.danhVong = Math.max(0, s.danhVong - 2);
+          return thanhCong("Tông bạn thất vọng ra về, danh vọng giảm 2.");
+        },
+      },
+    ],
+  },
+  {
+    id: "cho-phien",
+    tieu: "Chợ phiên sơn hạ",
+    moTa: "Sơn Hạ Phường Thị mở chợ phiên, hàng hóa phong phú, giá cả hôm nay rất hời.",
+    lua: [
+      {
+        nhan: "Mua lương thực dự trữ (-30 linh thạch, +32 lương thực)",
+        ap: (s) => {
+          if (s.linhThach < 30) return thatBai("Không đủ 30 linh thạch.");
+          s.linhThach -= 30;
+          s.luongThuc += 32;
+          return thanhCong("Mua được 32 lương thực giá hời ở chợ phiên.");
+        },
+      },
+      {
+        nhan: "Bán dược liệu (-25 lương thực, +32 linh thạch)",
+        ap: (s) => {
+          if (s.luongThuc < 25) return thatBai("Không đủ 25 lương thực.");
+          s.luongThuc -= 25;
+          s.linhThach += 32;
+          return thanhCong("Bán dược liệu ở chợ phiên, nhận 32 linh thạch.");
+        },
+      },
+      {
+        nhan: "Cho đệ tử dạo chợ (đệ tử trung thành +4)",
+        ap: (s) => {
+          if (!s.deTu.length) return thatBai("Tông môn chưa có đệ tử.");
+          s.deTu.forEach((d) => { d.trungThanh = kep(d.trungThanh + 4, 0, 100); });
+          return thanhCong("Đệ tử dạo chợ phiên vui vẻ, trung thành tăng 4.");
+        },
+      },
+    ],
+  },
+  {
+    id: "co-mo",
+    tieu: "Cổ mộ mở cửa",
+    moTa: "Sau trận động đất nhỏ, cửa một cổ mộ cổ xưa lộ ra ở sườn núi phía sau.",
+    lua: [
+      {
+        nhan: "Phái đệ tử thám hiểm (55% +28 linh thạch, 45% đệ tử bị thương 3 ngày)",
+        ap: (s) => {
+          const d = chonNgau(s.deTu.filter((x) => x.thuongTich === 0));
+          if (!d) return thatBai("Không có đệ tử khỏe mạnh để thám hiểm.");
+          if (ngauNhien(100) < 55) {
+            s.linhThach += 28;
+            return thanhCong(`${d.ten} thám hiểm cổ mộ, mang về bảo vật trị giá 28 linh thạch.`);
+          }
+          d.thuongTich = 3;
+          return thanhCong(`Cơ quan cổ mộ làm ${d.ten} bị thương 3 ngày, phải rút lui tay trắng.`);
+        },
+      },
+      {
+        nhan: "Thuê thợ sơn hạ đào (-30 linh thạch, +38 linh thạch tiền cổ vật)",
+        ap: (s) => {
+          if (s.linhThach < 30) return thatBai("Không đủ 30 linh thạch thuê thợ.");
+          s.linhThach += 8;
+          return thanhCong("Thợ đào được cổ vật bán 38 linh thạch, trừ tiền thuê còn lãi 8.");
+        },
+      },
+      {
+        nhan: "Niêm phong cổ mộ (+3 danh vọng)",
+        ap: (s) => {
+          s.danhVong += 3;
+          return thanhCong("Tông môn niêm phong cổ mộ, dân sơn hạ khen ngợi, danh vọng tăng 3.");
+        },
+      },
+    ],
+  },
+  {
+    id: "linh-thu-bi-thuong",
+    tieu: "Linh thú bị thương trước cổng",
+    moTa: "Một con linh thú nhỏ nằm thoi thóp trước cổng sơn môn, trên cổ còn đeo vòng ngọc.",
+    lua: [
+      {
+        nhan: "Dùng Hồi Thương Đan cứu chữa (-1 Hồi Thương Đan, +6 danh vọng, đệ tử trung thành +3)",
+        ap: (s) => {
+          if (!s.khoDan || !s.khoDan.hoiThuong) return thatBai("Kho đan chưa có Hồi Thương Đan.");
+          s.khoDan.hoiThuong--;
+          s.danhVong += 6;
+          s.deTu.forEach((d) => { d.trungThanh = kep(d.trungThanh + 3, 0, 100); });
+          return thanhCong("Linh thú hồi phục, quấn quýt đệ tử, danh vọng tăng 6, trung thành tăng 3.");
+        },
+      },
+      {
+        nhan: "Chăm sóc bằng lương thực (-15 lương thực, +3 danh vọng)",
+        ap: (s) => {
+          if (s.luongThuc < 15) return thatBai("Không đủ 15 lương thực.");
+          s.luongThuc -= 15;
+          s.danhVong += 3;
+          return thanhCong("Linh thú dần khỏe lại rồi về rừng, danh vọng tăng 3.");
+        },
+      },
+      {
+        nhan: "Đuổi đi (không tốn gì, -2 danh vọng)",
+        ap: (s) => {
+          s.danhVong = Math.max(0, s.danhVong - 2);
+          return thanhCong("Dân sơn hạ xì xào tông môn lạnh lùng, danh vọng giảm 2.");
+        },
+      },
+    ],
+  },
+  {
+    id: "thay-phong-thuy",
+    tieu: "Thầy phong thủy ghé núi",
+    moTa: "Một thầy phong thủy đi qua, nói sơn môn có long mạch, chỉ cần bày trận là linh khí tụ lại.",
+    lua: [
+      {
+        nhan: "Thuê bày trận tụ linh (-35 linh thạch, mọi đệ tử +4 tu vi)",
+        ap: (s) => {
+          if (!s.deTu.length) return thatBai("Tông môn chưa có đệ tử.");
+          if (s.linhThach < 35) return thatBai("Không đủ 35 linh thạch.");
+          s.linhThach -= 35;
+          s.deTu.forEach((d) => { d.tuVi += 4; });
+          return thanhCong("Trận tụ linh thành công, mỗi đệ tử tăng 4 tu vi.");
+        },
+      },
+      {
+        nhan: "Nghe thầy chỉ điểm miễn phí (50% +10 tu vi cho 1 đệ tử, 50% chỉ là lời nói suông)",
+        ap: (s) => {
+          const d = chonNgau(s.deTu);
+          if (!d) return thatBai("Tông môn chưa có đệ tử.");
+          if (ngauNhien(2) === 0) {
+            d.tuVi += 10;
+            return thanhCong(`${d.ten} nghe chỉ điểm mà ngộ ra, tăng 10 tu vi.`);
+          }
+          return thanhCong("Thầy phong thủy nói một hồi rồi đi, không ai ngộ được gì.");
+        },
+      },
+      {
+        nhan: "Tiễn khách (không tốn gì)",
+        ap: () => thanhCong("Thầy phong thủy lắc đầu xuống núi."),
+      },
+    ],
+  },
+  {
+    id: "dan-phuong-that-lac",
+    tieu: "Đan phương thất lạc",
+    moTa: "Trong đống sách cũ có một đan phương viết tay, nét chữ đã mờ nhưng vẫn đọc được.",
+    lua: [
+      {
+        nhan: "Thử luyện theo đan phương (-20 linh thạch, -10 lương thực, +1 Tụ Linh Đan vào kho)",
+        ap: (s) => {
+          if (s.linhThach < 20 || s.luongThuc < 10) {
+            return thatBai("Cần 20 linh thạch và 10 lương thực để thử luyện.");
+          }
+          s.linhThach -= 20;
+          s.luongThuc -= 10;
+          s.khoDan.tuLinh++;
+          return thanhCong("Luyện thành 1 Tụ Linh Đan theo đan phương, đã cất vào kho đan.");
+        },
+      },
+      {
+        nhan: "Bán đan phương cho dược phố (+20 linh thạch)",
+        ap: (s) => {
+          s.linhThach += 20;
+          return thanhCong("Dược phố mua đan phương với giá 20 linh thạch.");
+        },
+      },
+      {
+        nhan: "Cất kỹ trong Tàng Kinh Các (+2 danh vọng)",
+        ap: (s) => {
+          s.danhVong += 2;
+          return thanhCong("Đan phương được cất giữ, danh vọng tăng 2.");
+        },
+      },
+    ],
+  },
+  {
+    id: "pham-nhan-cau-cuu",
+    tieu: "Dân sơn hạ cầu cứu",
+    moTa: "Dân làng dưới núi lên cầu cứu: ruộng linh cốc bị sâu bệnh, mùa màng sắp mất trắng.",
+    lua: [
+      {
+        nhan: "Phái đệ tử xuống giúp (+6 danh vọng, +12 lương thực dân làng biếu)",
+        ap: (s) => {
+          if (!s.deTu.length) return thatBai("Tông môn chưa có đệ tử.");
+          s.danhVong += 6;
+          s.luongThuc += 12;
+          return thanhCong("Đệ tử giúp dân diệt sâu bệnh, danh vọng tăng 6, được biếu 12 lương thực.");
+        },
+      },
+      {
+        nhan: "Tặng lương thực cứu trợ (-25 lương thực, +5 danh vọng)",
+        ap: (s) => {
+          if (s.luongThuc < 25) return thatBai("Không đủ 25 lương thực.");
+          s.luongThuc -= 25;
+          s.danhVong += 5;
+          return thanhCong("Dân làng nhận cứu trợ, danh vọng tăng 5.");
+        },
+      },
+      {
+        nhan: "Từ chối vì tông môn cũng khó (-3 danh vọng)",
+        ap: (s) => {
+          s.danhVong = Math.max(0, s.danhVong - 3);
+          return thanhCong("Dân làng buồn bã ra về, danh vọng giảm 3.");
+        },
+      },
+    ],
+  },
 ];
 
-// Danh vọng >= 100: sự kiện tốt (thương đoàn, ngộ đạo) xuất hiện nhiều hơn.
-function chonSuKienNgauNhien(s) {
+// Danh vọng >= 100: sự kiện tốt xuất hiện nhiều hơn.
+// loaiTruId: sự kiện hôm qua, không lặp hai ngày liên tiếp nếu tránh được.
+const SU_KIEN_TOT = ["thuong-doan", "ngo-dao", "mua-linh-khi", "cho-phien", "bi-tich"];
+function chonSuKienNgauNhien(s, loaiTruId) {
   const tot = s && s.danhVong >= 100;
-  const trongSo = SU_KIEN.map((su) =>
-    tot && (su.id === "thuong-doan" || su.id === "ngo-dao") ? 3 : 1
-  );
+  const ungCu = SU_KIEN.map((su, i) => i).filter((i) => SU_KIEN[i].id !== loaiTruId);
+  const pool = ungCu.length ? ungCu : SU_KIEN.map((su, i) => i);
+  const trongSo = pool.map((i) => (tot && SU_KIEN_TOT.includes(SU_KIEN[i].id) ? 3 : 1));
   let conLai = ngauNhien(trongSo.reduce((a, b) => a + b, 0));
-  for (let i = 0; i < SU_KIEN.length; i++) {
-    if (conLai < trongSo[i]) return i;
-    conLai -= trongSo[i];
+  for (let k = 0; k < pool.length; k++) {
+    if (conLai < trongSo[k]) return pool[k];
+    conLai -= trongSo[k];
   }
-  return 0;
+  return pool[0];
+}
+
+// ---------- Sản nghiệp đầu tư (Đợt C) ----------
+// Lãi tính % vốn góp mỗi ngày, cộng vào linh thạch khi qua ngày.
+// Rủi ro: mỗi ngày có tỉ lệ lỗ, lỗ trừ vào vốn góp (không âm linh thạch).
+// Cấp 1-5: mỗi cấp tăng lãi và trần vốn. Tin tức thị trường mỗi ngày
+// cộng thêm lãi cho một ngành.
+const SAN_NGHIEP = [
+  { id: "tra-lau", ten: "Trà Lâu Sơn Hạ", icon: "🍵", vonToiThieu: 50,
+    lai: 1.0, ruiRo: 5, lo: 1, moTa: "Quán trà dưới chân núi, khách giang hồ qua lại đều ghé." },
+  { id: "ruong-linh-coc", ten: "Ruộng Linh Cốc", icon: "🌾", vonToiThieu: 60,
+    lai: 0.9, ruiRo: 4, lo: 1, moTa: "Ruộng trồng linh cốc bán cho phường thị, đều đặn mà chắc." },
+  { id: "duoc-pho", ten: "Dược Phố", icon: "🌿", vonToiThieu: 80,
+    lai: 1.4, ruiRo: 8, lo: 1.5, moTa: "Tiệm thuốc sơn hạ, mua dược liệu của tông môn bán lại." },
+  { id: "tieu-cuc", ten: "Tiêu Cục Vạn Cổ", icon: "🐎", vonToiThieu: 120,
+    lai: 1.8, ruiRo: 12, lo: 2, moTa: "Đội tiêu cục hộ tống hàng hóa giữa các trấn, lãi cao mà rủi ro." },
+  { id: "mo-linh-thach", ten: "Mỏ Linh Thạch Nhỏ", icon: "⛏️", vonToiThieu: 200,
+    lai: 2.3, ruiRo: 18, lo: 2.5, moTa: "Mỏ linh thạch nhỏ sau núi, trúng mạch thì lãi lớn, sạt lở thì lỗ vốn." },
+];
+const CAP_SAN_NGHIEP_TOI_DA = 5;
+const LAI_TANG_MOI_CAP = 0.25; // điểm % lãi cộng thêm mỗi cấp trên 1
+const PHI_RUT_VON = 2; // % phí khi rút vốn
+const LAI_TIN_TUC = 0.6; // điểm % lãi cộng thêm cho ngành có tin tốt hôm nay
+
+function sanNghiepTheoId(id) {
+  return SAN_NGHIEP.find((sn) => sn.id === id) || null;
+}
+
+function tranVonSanNghiep(cap) {
+  return 250 + (kep(cap, 1, CAP_SAN_NGHIEP_TOI_DA) - 1) * 250;
+}
+
+function giaNangCapSanNghiep(cap) {
+  return 100 * kep(cap, 1, CAP_SAN_NGHIEP_TOI_DA);
+}
+
+// Lãi suất hiệu dụng hôm nay (%/ngày): gốc + cấp + tin tức thị trường.
+function laiSuatSanNghiep(id, s) {
+  const trangThai = s || state;
+  const mau = sanNghiepTheoId(id);
+  if (!mau || !trangThai) return 0;
+  const so = trangThai.sanNghiep && trangThai.sanNghiep[id];
+  const cap = so ? so.cap : 1;
+  let lai = mau.lai + (cap - 1) * LAI_TANG_MOI_CAP;
+  if (trangThai.tinTuc && trangThai.tinTuc.ngay === trangThai.ngay &&
+      trangThai.tinTuc.sanNghiepId === id) {
+    lai += LAI_TIN_TUC;
+  }
+  return Math.round(lai * 100) / 100;
+}
+
+function tongVonSanNghiep(s) {
+  const trangThai = s || state;
+  if (!trangThai || !trangThai.sanNghiep) return 0;
+  return SAN_NGHIEP.reduce((tong, sn) =>
+    tong + (trangThai.sanNghiep[sn.id] ? trangThai.sanNghiep[sn.id].von : 0), 0);
+}
+
+// Tin tức thị trường của ngày: một ngành được cộng lãi. Giữ nguyên trong ngày,
+// qua ngày mới đổi. Trả về tin tức (sinh mới nếu chưa có của hôm nay).
+function damBaoTinTuc(s) {
+  const trangThai = s || state;
+  if (!trangThai) return null;
+  if (trangThai.tinTuc && trangThai.tinTuc.ngay === trangThai.ngay &&
+      sanNghiepTheoId(trangThai.tinTuc.sanNghiepId)) {
+    return trangThai.tinTuc;
+  }
+  const sn = chonNgau(SAN_NGHIEP);
+  const mauTin = [
+    `${sn.ten} đông khách bất thường, lãi hôm nay tăng thêm ${LAI_TIN_TUC}% vốn.`,
+    `Tin từ phường thị: ${sn.ten} làm ăn phát đạt, lãi hôm nay tăng thêm ${LAI_TIN_TUC}% vốn.`,
+    `Khách sơn hạ đổ về ${sn.ten}, lãi hôm nay tăng thêm ${LAI_TIN_TUC}% vốn.`,
+  ];
+  trangThai.tinTuc = {
+    ngay: trangThai.ngay,
+    sanNghiepId: sn.id,
+    moTa: chonNgau(mauTin),
+  };
+  return trangThai.tinTuc;
+}
+
+// Kỳ ngộ của ngày: mỗi ngày 1 lượt, thẻ tranh 2-3 lựa chọn. Giữ nguyên trong
+// ngày (kể cả sau khi đã dùng, để hiện kết quả), qua ngày mới đổi lượt và
+// không lặp sự kiện hôm qua. Sự kiện đang chờ từ save cũ được giữ làm kỳ ngộ hôm nay.
+function damBaoKyNgo(s) {
+  const trangThai = s || state;
+  if (!trangThai) return null;
+  const kn = trangThai.kyNgo;
+  if (kn && kn.ngay === trangThai.ngay && SU_KIEN[kn.suKienIdx]) return kn;
+  const homQuaId = kn && SU_KIEN[kn.suKienIdx] ? SU_KIEN[kn.suKienIdx].id : null;
+  let idx;
+  if (trangThai.suKienIdx !== null && SU_KIEN[trangThai.suKienIdx] &&
+      (!kn || kn.ngay !== trangThai.ngay)) {
+    idx = trangThai.suKienIdx; // sự kiện đang chờ từ bản cũ thành kỳ ngộ hôm nay
+  } else {
+    idx = chonSuKienNgauNhien(trangThai, homQuaId);
+  }
+  trangThai.kyNgo = {
+    ngay: trangThai.ngay,
+    suKienIdx: idx,
+    daDung: false,
+    ketQua: null,
+  };
+  trangThai.suKienIdx = idx;
+  return trangThai.kyNgo;
 }
 
 // ---------- Mục tiêu tông môn (thưởng một lần) ----------
@@ -640,6 +1155,10 @@ function taoTrangThaiMoi(ten) {
     phapKhi: [],
     nextPhapKhiId: 1,
     ungVien: null,
+    // Đợt C: kỳ ngộ mỗi ngày, sản nghiệp đầu tư, tin tức thị trường.
+    kyNgo: null,
+    sanNghiep: Object.fromEntries(SAN_NGHIEP.map((sn) => [sn.id, { cap: 1, von: 0 }])),
+    tinTuc: null,
   };
 }
 
@@ -850,6 +1369,44 @@ function chuanHoaTrangThai(raw) {
     ungVien ? ungVien.danhSach.reduce((m, d) => Math.max(m, d.id), 0) : 0);
   const nextIdCuoi = Math.max(nextId, maxIdSauUngVien + 1);
 
+  // Sản nghiệp: save cũ chưa có thì mọi ngành cấp 1, vốn 0.
+  const sanNghiep = {};
+  for (const sn of SAN_NGHIEP) {
+    const rawSn = laObject(raw.sanNghiep) ? raw.sanNghiep[sn.id] : null;
+    const cap = laObject(rawSn) ? soNguyen(rawSn.cap, 1, 1, CAP_SAN_NGHIEP_TOI_DA) : 1;
+    const von = laObject(rawSn)
+      ? soNguyen(rawSn.von, 0, 0, tranVonSanNghiep(cap)) : 0;
+    sanNghiep[sn.id] = { cap, von };
+  }
+
+  // Tin tức thị trường hôm nay: giữ nếu đúng ngày và ngành hợp lệ.
+  let tinTuc = null;
+  if (laObject(raw.tinTuc) && raw.tinTuc.ngay === ngayHienTai &&
+      sanNghiepTheoId(raw.tinTuc.sanNghiepId)) {
+    tinTuc = {
+      ngay: ngayHienTai,
+      sanNghiepId: raw.tinTuc.sanNghiepId,
+      moTa: chuoiSach(raw.tinTuc.moTa, 300) ||
+        `${sanNghiepTheoId(raw.tinTuc.sanNghiepId).ten} làm ăn phát đạt hôm nay.`,
+    };
+  }
+
+  // Kỳ ngộ hôm nay: giữ nếu đúng ngày; sự kiện đang chờ từ save cũ
+  // (suKienIdx) thành kỳ ngộ hôm nay chưa dùng. Còn lại để null, game tự sinh.
+  let kyNgo = null;
+  if (laObject(raw.kyNgo) && raw.kyNgo.ngay === ngayHienTai &&
+      Number.isInteger(raw.kyNgo.suKienIdx) &&
+      raw.kyNgo.suKienIdx >= 0 && raw.kyNgo.suKienIdx < SU_KIEN.length) {
+    kyNgo = {
+      ngay: ngayHienTai,
+      suKienIdx: raw.kyNgo.suKienIdx,
+      daDung: raw.kyNgo.daDung === true,
+      ketQua: chuoiSach(raw.kyNgo.ketQua, 500) || null,
+    };
+  } else if (suKienIdx !== null) {
+    kyNgo = { ngay: ngayHienTai, suKienIdx, daDung: false, ketQua: null };
+  }
+
   return {
     phienBan: PHIEN_BAN,
     ten,
@@ -871,6 +1428,9 @@ function chuanHoaTrangThai(raw) {
     phapKhi,
     nextPhapKhiId,
     ungVien,
+    kyNgo,
+    sanNghiep,
+    tinTuc,
   };
 }
 
@@ -1228,23 +1788,101 @@ function doiNhiemVu(id, value) {
 }
 
 function chonSuKien(idx) {
-  if (!state || state.ketThuc || state.suKienIdx === null) return;
-  const su = SU_KIEN[state.suKienIdx];
-  if (!su) {
-    state.suKienIdx = null;
-    capNhat();
+  if (!state || state.ketThuc) return;
+  const kn = damBaoKyNgo(state);
+  if (!kn) return;
+  if (kn.daDung) {
+    hienThongBao("Hôm nay đã dùng lượt kỳ ngộ rồi. Qua ngày sẽ có kỳ ngộ mới.");
     return;
   }
+  const su = SU_KIEN[kn.suKienIdx];
+  if (!su) return;
   const lua = su.lua[idx];
   if (!lua) return;
 
   const [thanh, msg] = lua.ap(state);
   if (!thanh) {
+    // Không đủ tài nguyên: chặn rõ, không trừ âm, lượt kỳ ngộ vẫn còn.
     hienThongBao(msg);
     return;
   }
-  ghiNhat(`${su.tieu}: ${msg}`);
+  kn.daDung = true;
+  kn.ketQua = msg;
   state.suKienIdx = null;
+  ghiNhat(`Kỳ ngộ — ${su.tieu}: ${msg}`);
+  capNhat();
+}
+
+// ---------- Sản nghiệp đầu tư (Đợt C) ----------
+
+function gopVonSanNghiep(id, so) {
+  if (!state || state.ketThuc) return;
+  const mau = sanNghiepTheoId(id);
+  if (!mau) return;
+  const soGop = soNguyen(so, 0, 0, 1000000000);
+  if (soGop <= 0) return;
+  const sn = state.sanNghiep[id];
+  const tran = tranVonSanNghiep(sn.cap);
+  let msg = null;
+  if (sn.von === 0 && soGop < mau.vonToiThieu) {
+    msg = `${mau.ten} cần góp vốn lần đầu tối thiểu ${mau.vonToiThieu} linh thạch (bạn chọn ${soGop}).`;
+  } else if (sn.von + soGop > tran) {
+    msg = `${mau.ten} cấp ${sn.cap} nhận tối đa ${tran} linh thạch vốn (đang góp ${sn.von}), hãy nâng cấp để góp thêm.`;
+  } else if (state.linhThach < soGop) {
+    msg = `Không đủ ${soGop} linh thạch để góp vào ${mau.ten} (hiện có ${state.linhThach}).`;
+  }
+  if (msg) {
+    ghiNhat(msg);
+    hienThongBao(msg);
+  } else {
+    state.linhThach -= soGop;
+    sn.von += soGop;
+    ghiNhat(`Góp thêm ${soGop} linh thạch vào ${mau.ten}, tổng vốn ${sn.von}, lãi hôm nay ${laiSuatSanNghiep(id, state)}%/ngày.`);
+  }
+  capNhat();
+}
+
+// so = null nghĩa là rút hết. Phí rút vốn PHI_RUT_VON% trừ vào số nhận về.
+function rutVonSanNghiep(id, so) {
+  if (!state || state.ketThuc) return;
+  const mau = sanNghiepTheoId(id);
+  if (!mau) return;
+  const sn = state.sanNghiep[id];
+  const soRut = so === null || so === undefined
+    ? sn.von
+    : Math.min(soNguyen(so, 0, 0, 1000000000), sn.von);
+  if (sn.von <= 0 || soRut <= 0) {
+    const msg = `${mau.ten} chưa có vốn góp để rút.`;
+    ghiNhat(msg);
+    hienThongBao(msg);
+  } else {
+    const nhanVe = Math.floor(soRut * (1 - PHI_RUT_VON / 100));
+    sn.von -= soRut;
+    state.linhThach += nhanVe;
+    ghiNhat(`Rút ${soRut} linh thạch vốn khỏi ${mau.ten}, phí rút ${PHI_RUT_VON}% nên nhận về ${nhanVe}, vốn còn ${sn.von}.`);
+  }
+  capNhat();
+}
+
+function nangCapSanNghiep(id) {
+  if (!state || state.ketThuc) return;
+  const mau = sanNghiepTheoId(id);
+  if (!mau) return;
+  const sn = state.sanNghiep[id];
+  const gia = giaNangCapSanNghiep(sn.cap);
+  if (sn.cap >= CAP_SAN_NGHIEP_TOI_DA) {
+    const msg = `${mau.ten} đã đạt cấp tối đa ${CAP_SAN_NGHIEP_TOI_DA}.`;
+    ghiNhat(msg);
+    hienThongBao(msg);
+  } else if (state.linhThach < gia) {
+    const msg = `Không đủ ${gia} linh thạch để nâng ${mau.ten} lên cấp ${sn.cap + 1} (hiện có ${state.linhThach}).`;
+    ghiNhat(msg);
+    hienThongBao(msg);
+  } else {
+    state.linhThach -= gia;
+    sn.cap++;
+    ghiNhat(`${mau.ten} lên cấp ${sn.cap} (tốn ${gia} linh thạch), lãi gốc ${mau.lai + (sn.cap - 1) * LAI_TANG_MOI_CAP}%/ngày, trần vốn ${tranVonSanNghiep(sn.cap)}.`);
+  }
   capNhat();
 }
 
@@ -1353,15 +1991,50 @@ function quaNgay() {
     }
   }
 
-  // Sự kiện mới (35% mỗi ngày, nếu chưa có sự kiện nào đang chờ).
-  if (state.suKienIdx === null && ngauNhien(100) < 35) {
-    state.suKienIdx = chonSuKienNgauNhien(state);
-    ghiNhat(`Có một sự kiện mới ở tông môn: ${SU_KIEN[state.suKienIdx].tieu}.`);
-    dong.push(`❗ Sự kiện mới: ${SU_KIEN[state.suKienIdx].tieu}.`);
+  // Sản nghiệp đầu tư: lãi cộng vào linh thạch, ngày xui thì lỗ trừ vào vốn góp.
+  damBaoTinTuc(state);
+  let tongLai = 0;
+  let tongLo = 0;
+  const dongSanNghiep = [];
+  for (const mau of SAN_NGHIEP) {
+    const sn = state.sanNghiep[mau.id];
+    if (!sn || sn.von <= 0) continue;
+    if (ngauNhien(100) < mau.ruiRo) {
+      const lo = Math.min(sn.von, Math.max(1, Math.round(sn.von * mau.lo / 100)));
+      sn.von -= lo;
+      tongLo += lo;
+      dongSanNghiep.push(`📉 ${mau.ten} lỗ ${lo} linh thạch vốn (còn ${sn.von}).`);
+      ghiNhat(`${mau.ten} làm ăn thua lỗ, vốn góp giảm ${lo} còn ${sn.von} linh thạch.`);
+    } else {
+      const lai = Math.max(1, Math.round(sn.von * laiSuatSanNghiep(mau.id, state) / 100));
+      state.linhThach += lai;
+      tongLai += lai;
+      dongSanNghiep.push(`💰 ${mau.ten} lãi ${lai} linh thạch (vốn ${sn.von}, lãi suất ${laiSuatSanNghiep(mau.id, state)}%/ngày).`);
+    }
+  }
+  if (tongLai || tongLo) {
+    dong.push(`🏮 Sản nghiệp: lãi +${tongLai} linh thạch${tongLo ? `, lỗ vốn -${tongLo}` : ""}.`);
+    dong.push(...dongSanNghiep);
+    if (tongLai) ghiNhat(`Sản nghiệp mang về ${tongLai} linh thạch tiền lãi.`);
   }
 
   // Mục tiêu hoàn thành trong ngày (thưởng một lần).
   dong.push(...kiemTraMucTieu(state));
+
+  state.ngay++;
+  state.ungVien = null; // ngày mới, lượt ứng viên mới ở Đại Điện
+  // Kỳ ngộ mới cho ngày mới (không lặp sự kiện hôm qua), tin tức thị trường mới.
+  const knCu = state.kyNgo;
+  state.suKienIdx = null; // giữ kyNgo cũ để damBaoKyNgo tránh lặp sự kiện hôm qua
+  const knMoi = damBaoKyNgo(state);
+  if (knCu && !knCu.daDung && knCu.ngay === ngayVuaQua) {
+    dong.push("✨ Lượt kỳ ngộ hôm qua chưa dùng đã qua.");
+  }
+  dong.push(`✨ Kỳ ngộ hôm nay: ${SU_KIEN[knMoi.suKienIdx].tieu} (tab Kỳ Ngộ, 1 lượt/ngày).`);
+  ghiNhat(`Kỳ ngộ hôm nay: ${SU_KIEN[knMoi.suKienIdx].tieu}.`);
+  state.tinTuc = null;
+  const tinMoi = damBaoTinTuc(state);
+  dong.push(`📰 Tin tức thị trường: ${tinMoi.moTa}`);
 
   // Dòng đầu báo cáo: thu/chi linh thạch, lương thực và số đệ tử còn lại.
   dong.unshift(
@@ -1371,8 +2044,6 @@ function quaNgay() {
   );
   state.baoCaoCuoi = { ngay: ngayVuaQua, dong };
 
-  state.ngay++;
-  state.ungVien = null; // ngày mới, lượt ứng viên mới ở Đại Điện
   capNhat();
 }
 
@@ -1408,6 +2079,8 @@ function hienThongBao(msg) {
 function capNhat() {
   if (!state) return;
   damBaoUngVien();
+  damBaoKyNgo(state);
+  damBaoTinTuc(state);
   // Thưởng mục tiêu sau mọi hành động/qua ngày; lúc vừa tải save thì chưa trao,
   // tránh cộng thưởng bất ngờ ngay khi mở game.
   if (!dangKhoiTao) kiemTraMucTieu(state);
@@ -1461,7 +2134,7 @@ function renderManHinh() {
     });
   }
   const dau = $("dau-su-kien");
-  if (dau) dau.classList.toggle("an", state.suKienIdx === null);
+  if (dau) dau.classList.toggle("an", !state.kyNgo || state.kyNgo.daDung);
 }
 
 function capPhu(loai) {
@@ -1492,7 +2165,7 @@ function htmlMucTieu() {
   const moc = [
     [25, "tối đa 8 đệ tử, ứng viên tư chất tối thiểu 2"],
     [60, "tối đa 10 đệ tử, ứng viên tư chất từ 3"],
-    [100, "sự kiện tốt (thương đoàn, ngộ đạo) xuất hiện nhiều hơn"],
+    [100, "kỳ ngộ tốt (thương đoàn, ngộ đạo, mưa linh khí...) xuất hiện nhiều hơn"],
   ].map(([diem, moTa]) =>
     `<p>${state.danhVong >= diem ? "✅" : "⭐"} Danh vọng ${diem}: ${moTa}</p>`
   ).join("");
@@ -1524,7 +2197,7 @@ const CONG_TRINH = [
   { id: "dien-vo", icon: "⚔️", ten: "Diễn Võ Trường", cot: 1, hang: 2,
     moTa: "Sân luyện võ của đệ tử. Giao nhiệm vụ tu luyện, săn yêu thú và nghỉ ngơi tại tab Đệ Tử." },
   { id: "phuong-thi", icon: "🏮", ten: "Sơn Hạ Phường Thị", cot: 2, hang: 2,
-    moTa: "Chợ dưới chân núi, nơi mua bán và đầu tư sản nghiệp. Hệ Sản Nghiệp mở ở Đợt C (0.5.0)." },
+    moTa: "Chợ dưới chân núi, nơi đầu tư sản nghiệp: trà lâu, dược phố, mỏ linh thạch, tiêu cục, ruộng linh cốc. Lãi cộng mỗi ngày, có tin tức thị trường và rủi ro lỗ vốn." },
 ];
 
 function chipCongTrinh(ct) {
@@ -1538,6 +2211,7 @@ function chipCongTrinh(ct) {
     return `${ct.icon} ${ct.ten} · ${tongDan} đan`;
   }
   if (ct.id === "luyen-khi") return `${ct.icon} ${ct.ten} · ${state.phapKhi.length} món`;
+  if (ct.id === "phuong-thi") return `${ct.icon} ${ct.ten} · Vốn ${tongVonSanNghiep(state)}`;
   return `${ct.icon} ${ct.ten}`;
 }
 
@@ -1655,10 +2329,18 @@ function htmlPopupCongTrinh() {
     trangThai = htmlMucTieu();
     hanhDong = `<button class="nut nut-popup" data-action="mo-tab" data-tab="${TAB_TONG_MON}">Xem mục tiêu và nhật ký tông môn</button>`;
   } else if (ct.id === "phuong-thi") {
-    trangThai = `<p>💎 Linh thạch: <strong>${thoat(state.linhThach)}</strong> · 🌾 Lương thực: <strong>${thoat(state.luongThuc)}</strong></p>`;
-    hanhDong = `<button class="nut nut-popup" data-action="mo-tab" data-tab="${TAB_SAN_NGHIEP}">Xem tab Sản Nghiệp</button>`;
+    const tin = damBaoTinTuc(state);
+    const dongSn = SAN_NGHIEP.map((mau) => {
+      const sn = state.sanNghiep[mau.id];
+      return `<p>${mau.icon} <strong>${mau.ten}</strong> cấp ${sn.cap} · vốn ${sn.von}/${tranVonSanNghiep(sn.cap)} · lãi hôm nay ${laiSuatSanNghiep(mau.id, state)}%/ngày</p>`;
+    }).join("");
+    trangThai = `<p>💎 Linh thạch: <strong>${thoat(state.linhThach)}</strong> · Tổng vốn đã góp: <strong>${tongVonSanNghiep(state)}</strong></p>
+      <p>📰 Tin tức hôm nay: ${thoat(tin.moTa)}</p>
+      ${dongSn}
+      <p class="mo">Góp/rút vốn và nâng cấp sản nghiệp ở tab Sản Nghiệp. Rút vốn phí ${PHI_RUT_VON}%.</p>`;
+    hanhDong = `<button class="nut nut-popup" data-action="mo-tab" data-tab="${TAB_SAN_NGHIEP}">Qua tab Sản Nghiệp đầu tư</button>`;
   } else {
-    trangThai = `<p class="mo">Công trình này chưa mở hệ chơi trong bản 0.4.0.</p>`;
+    trangThai = `<p class="mo">Công trình này chưa mở hệ chơi trong bản 0.5.0.</p>`;
   }
   return `
     <div class="popup-nen" data-action="dong-popup">
@@ -1674,23 +2356,67 @@ function htmlPopupCongTrinh() {
 }
 
 function htmlKyNgo() {
+  const kn = damBaoKyNgo(state);
+  const trangThai = kn && kn.daDung
+    ? `<p>✅ Hôm nay đã dùng lượt kỳ ngộ. Qua ngày sẽ có kỳ ngộ mới.</p>`
+    : `<p>✨ Hôm nay còn <strong>1 lượt kỳ ngộ</strong>, chọn một phương án trên thẻ tranh.</p>`;
   return `<section class="the"><h3>✨ Kỳ Ngộ</h3>
-    <p class="mo">Sự kiện kỳ ngộ xuất hiện khi qua ngày. Hệ kỳ ngộ thẻ tranh nhiều lựa chọn mở rộng ở Đợt C (0.5.0).</p></section>
+    ${trangThai}
+    <p class="mo">Mỗi ngày 1 lượt kỳ ngộ, 2-3 phương án ghi rõ chi phí/thưởng/rủi ro. Không đủ tài nguyên sẽ bị chặn, lượt vẫn còn.</p></section>
     ${htmlSuKien()}`;
 }
 
+function htmlTheSanNghiep(mau) {
+  const sn = state.sanNghiep[mau.id];
+  const lai = laiSuatSanNghiep(mau.id, state);
+  const laiDuKien = sn.von > 0 ? Math.max(1, Math.round(sn.von * lai / 100)) : 0;
+  const coTin = state.tinTuc && state.tinTuc.sanNghiepId === mau.id;
+  const nutGop = [50, 100, 200].map((so) =>
+    `<button class="nut nut-nho" data-action="gop-von" data-id="${mau.id}" data-so="${so}">Góp ${so}</button>`
+  ).join("");
+  const nutRut = sn.von > 0
+    ? `<button class="nut nut-nho nut-phu" data-action="rut-von" data-id="${mau.id}" data-so="50">Rút 50</button>
+       <button class="nut nut-nho nut-phu" data-action="rut-von" data-id="${mau.id}" data-so="het">Rút hết ${sn.von}</button>`
+    : "";
+  const nutNang = sn.cap >= CAP_SAN_NGHIEP_TOI_DA
+    ? `<button class="nut nut-nho" disabled>Cấp tối đa</button>`
+    : `<button class="nut nut-nho" data-action="nang-cap-san-nghiep" data-id="${mau.id}">Nâng cấp ${sn.cap + 1} · ${giaNangCapSanNghiep(sn.cap)} linh thạch</button>`;
+  return `
+    <div class="the the-san-nghiep">
+      <div class="de-tu-dau">
+        <div class="de-tu-avatar" aria-hidden="true">${mau.icon}</div>
+        <div class="de-tu-ten">
+          <strong>${mau.ten}</strong>
+          <div class="mo">Cấp ${sn.cap}/${CAP_SAN_NGHIEP_TOI_DA} · Vốn đã góp <strong>${sn.von}</strong>/${tranVonSanNghiep(sn.cap)} linh thạch</div>
+        </div>
+        <span class="canh-gioi">${lai}%/ngày</span>
+      </div>
+      <p class="mo">${mau.moTa}</p>
+      <p class="mo">Vốn tối thiểu lần đầu ${mau.vonToiThieu} · Lãi gốc ${mau.lai}%/ngày (+${LAI_TANG_MOI_CAP}% mỗi cấp)${coTin ? ` · 📰 Tin tốt hôm nay +${LAI_TIN_TUC}%` : ""} · Rủi ro ${mau.ruiRo}%/ngày lỗ ${mau.lo}% vốn${sn.von > 0 ? ` · Lãi dự kiến hôm nay +${laiDuKien} linh thạch` : ""}</p>
+      <div class="hang hang-san-nghiep">${nutGop}${nutRut}</div>
+      <div class="hang hang-san-nghiep">${nutNang}</div>
+    </div>`;
+}
+
 function htmlSanNghiep() {
+  const tin = damBaoTinTuc(state);
+  const tongVon = tongVonSanNghiep(state);
+  const laiDuKien = SAN_NGHIEP.reduce((tong, mau) => {
+    const von = state.sanNghiep[mau.id].von;
+    return tong + (von > 0 ? Math.max(1, Math.round(von * laiSuatSanNghiep(mau.id, state) / 100)) : 0);
+  }, 0);
   return `<section class="the"><h3>🏮 Sản Nghiệp</h3>
-    <p>Đầu tư vào trà lâu, dược phố, mỏ linh thạch và tiêu cục dưới Sơn Hạ Phường Thị, nhận lãi theo ngày.</p>
-    <p>💎 Linh thạch hiện có: <strong>${thoat(state.linhThach)}</strong> · 🌾 Lương thực: <strong>${thoat(state.luongThuc)}</strong> · ⭐ Danh vọng: <strong>${thoat(state.danhVong)}</strong></p>
-    <p class="mo">Hệ Sản Nghiệp mở ở Đợt C (0.5.0). Bản 0.4.0 chưa đầu tư được, số liệu trên là tài nguyên thật hiện tại của tông môn.</p></section>`;
+    <p>📰 <strong>Tin tức thị trường hôm nay:</strong> ${thoat(tin.moTa)}</p>
+    <p>💎 Linh thạch: <strong>${thoat(state.linhThach)}</strong> · Tổng vốn đã góp: <strong>${tongVon}</strong> · Lãi dự kiến hôm nay: <strong>+${laiDuKien} linh thạch</strong></p>
+    <p class="mo">Góp vốn bằng nút 50/100/200, lãi cộng vào linh thạch khi qua ngày và hiện trong báo cáo. Rút vốn bất cứ lúc nào, phí rút ${PHI_RUT_VON}%. Ngày xui sản nghiệp lỗ trừ vào vốn góp, không âm linh thạch.</p></section>
+    ${SAN_NGHIEP.map(htmlTheSanNghiep).join("")}`;
 }
 
 function htmlLinhMach() {
   return `<section class="the"><h3>💠 Linh Mạch</h3>
     <p>Mua bán phần linh mạch, giá dao động theo linh khí thiên địa, có biểu đồ và chỉ số tổng.</p>
     <p>📚 Tàng Kinh Các: <strong>Cấp ${state.tangKinh}/${MAX_CONG_TRINH}</strong> · 🌿 Dược Viên: <strong>Cấp ${state.duocVien}/${MAX_CONG_TRINH}</strong> · 💎 Linh thạch: <strong>${thoat(state.linhThach)}</strong></p>
-    <p class="mo">Hệ Linh Mạch mở ở Đợt D (0.6.0). Bản 0.4.0 chưa mua bán được.</p></section>`;
+    <p class="mo">Hệ Linh Mạch mở ở Đợt D (0.6.0). Bản 0.5.0 chưa mua bán được.</p></section>`;
 }
 
 function htmlTongMonTab() {
@@ -1708,18 +2434,23 @@ function htmlLichLuyen() {
 }
 
 function htmlSuKien() {
-  if (state.suKienIdx === null || !SU_KIEN[state.suKienIdx]) {
-    return `<p class="mo">Chưa có sự kiện. Bấm Qua ngày để xem điều gì sẽ xảy ra.</p>`;
+  const kn = damBaoKyNgo(state);
+  if (!kn || !SU_KIEN[kn.suKienIdx]) {
+    return `<p class="mo">Chưa có kỳ ngộ. Bấm Qua ngày để xem điều gì sẽ xảy ra.</p>`;
   }
-  const su = SU_KIEN[state.suKienIdx];
-  const anh = su.id === "dan-duoc" ? anhGame("suKienDanDuoc") : "";
+  const su = SU_KIEN[kn.suKienIdx];
+  const anh = anhGame("suKienDanDuoc");
+  const phanDuoi = kn.daDung
+    ? `<p class="ket-qua-ky-ngo">✅ Kết quả: ${thoat(kn.ketQua || "Đã xử lý kỳ ngộ hôm nay.")}</p>
+       <p class="mo">Lượt kỳ ngộ hôm nay đã dùng. Qua ngày sẽ có thẻ kỳ ngộ mới.</p>`
+    : su.lua.map((l, i) => `
+        <button class="lua-chon" data-action="chon-su-kien" data-idx="${i}">${thoat(l.nhan)}</button>`).join("");
   return `
-    <div class="su-kien">
-      ${anh ? `<img class="anh-su-kien" src="${thoat(anh)}" alt="Lão nhân bán đan dược trước sơn môn">` : ""}
-      <h3>${thoat(su.tieu)}</h3>
+    <div class="su-kien the-ky-ngo">
+      ${anh ? `<img class="anh-su-kien" src="${thoat(anh)}" alt="Tranh kỳ ngộ trước sơn môn">` : ""}
+      <h3>✨ ${thoat(su.tieu)}</h3>
       <p class="loi">${thoat(su.moTa)}</p>
-      ${su.lua.map((l, i) => `
-        <button class="lua-chon" data-action="chon-su-kien" data-idx="${i}">${thoat(l.nhan)}</button>`).join("")}
+      ${phanDuoi}
     </div>`;
 }
 
@@ -1853,6 +2584,11 @@ function ganSuKienGiaoDien() {
     }
     else if (hanhDong === "dot-pha") dotPha(Number(nut.dataset.id));
     else if (hanhDong === "chon-su-kien") chonSuKien(Number(nut.dataset.idx));
+    else if (hanhDong === "gop-von") gopVonSanNghiep(nut.dataset.id, Number(nut.dataset.so));
+    else if (hanhDong === "rut-von") {
+      rutVonSanNghiep(nut.dataset.id, nut.dataset.so === "het" ? null : Number(nut.dataset.so));
+    }
+    else if (hanhDong === "nang-cap-san-nghiep") nangCapSanNghiep(nut.dataset.id);
   });
 
   man.addEventListener("change", (e) => {
@@ -1900,6 +2636,11 @@ try {
     damBaoUngVien, chonUngVien, doiUngVien, giaDan, luyenDan, dungDan,
     renPhapKhi, trangBiPhapKhi, phapKhiCua, hieuUngDeTu, hieuUngPhapKhi,
     tenPhapKhi, chucVi, moTaThuocTinh, htmlDeTu,
+    SAN_NGHIEP, CAP_SAN_NGHIEP_TOI_DA, PHI_RUT_VON, LAI_TIN_TUC,
+    damBaoKyNgo, damBaoTinTuc, laiSuatSanNghiep, tongVonSanNghiep,
+    tranVonSanNghiep, giaNangCapSanNghiep,
+    gopVonSanNghiep, rutVonSanNghiep, nangCapSanNghiep,
+    htmlKyNgo, htmlSanNghiep, htmlSuKien,
   });
 } catch (e) {
   // Môi trường không cho gắn global thì game trong trình duyệt vẫn chạy bình thường.

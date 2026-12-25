@@ -574,3 +574,12 @@ body {
   .the-kho .nut { max-width: none; width: 100%; }
   .nut-nho { min-width: 45%; }
 }
+
+/* ---------- 0.5.0 Đợt C: kỳ ngộ thẻ tranh, sản nghiệp ---------- */
+.the-ky-ngo { border: 3px solid var(--vien); }
+.ket-qua-ky-ngo {
+  background: #f3ecd4; border: 2px solid var(--vien-nhat);
+  border-radius: 12px; padding: 10px 12px; font-weight: 600;
+}
+.the-san-nghiep p { margin: 4px 0; }
+.hang-san-nghiep { flex-wrap: wrap; margin-top: 8px; }
