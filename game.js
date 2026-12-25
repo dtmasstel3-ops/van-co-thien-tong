@@ -1,8 +1,9 @@
-// Vạn Cổ Thiên Tông 0.5.0 — Đợt C: kỳ ngộ thẻ tranh mỗi ngày, sản nghiệp đầu tư.
+// Vạn Cổ Thiên Tông 0.5.1 — bỏ giới hạn đệ tử, bỏ hẳn kho dự trữ cũ,
+// thêm Tông Chủ do người chơi tạo hình (mắt/miệng/tóc/trang phục) + xuất thân ngẫu nhiên.
 // Game quản lý tông môn nhẹ: thu nhận đệ tử, giao nhiệm vụ theo ngày,
 // đột phá cảnh giới, nâng công trình, xử lý sự kiện và khôi phục truyền thừa.
 
-const PHIEN_BAN = "0.5.0";
+const PHIEN_BAN = "0.5.1";
 const REALMS = ["Luyện Khí", "Trúc Cơ", "Kim Đan", "Nguyên Anh", "Hóa Thần"];
 // Tu vi cần để đột phá khỏi cảnh giới hiện tại (Luyện Khí -> ... -> Nguyên Anh).
 const TU_VI_CAN = [100, 150, 220, 320];
@@ -60,14 +61,14 @@ const PHAM_CHAT_LINH_CAN = [
 
 // Tính cách: hiệu ứng nhẹ nhưng thật.
 // tuLuyen/san/dan tính %, ruiRo/dotPha tính điểm %, trungThanh tính điểm/ngày,
-// doiTrungThanh là mức mất trung thành khi đói, thuongNgay cộng/trừ ngày bị thương khi săn.
+// thuongNgay cộng/trừ ngày bị thương khi săn.
 const TINH_CACH = [
   { id: "cham-chi", ten: "Chăm chỉ", icon: "📖", hieuUng: { tuLuyen: 10 } },
   { id: "gan-da", ten: "Gan dạ", icon: "🦁", hieuUng: { san: 20, ruiRo: 4 } },
   { id: "can-than", ten: "Cẩn thận", icon: "🛡️", hieuUng: { ruiRo: -6, thuongNgay: -1 } },
   { id: "hoa-dong", ten: "Hòa đồng", icon: "🤝", hieuUng: { trungThanh: 2 } },
   { id: "kien-tri", ten: "Kiên trì", icon: "🧱", hieuUng: { dotPha: 4 } },
-  { id: "diem-tinh", ten: "Điềm tĩnh", icon: "🍵", hieuUng: { dotPha: 2, doiTrungThanh: -5 } },
+  { id: "diem-tinh", ten: "Điềm tĩnh", icon: "🍵", hieuUng: { dotPha: 2, trungThanh: 1 } },
 ];
 
 // Thiên phú chính mạnh hơn phụ; hai thiên phú của một đệ tử luôn khác nhau.
@@ -82,13 +83,13 @@ const THIEN_PHU = [
   { id: "san-thu", ten: "Săn Thú Lão Luyện", icon: "🏹", chinh: { san: 15, ruiRo: -3 }, phu: { san: 8, ruiRo: -2 } },
 ];
 
-// Đan dược: giá luyện ở Luyện Đan Phòng, Dược Viên mỗi cấp giảm 2 lương thực.
+// Đan dược: chỉ tốn linh thạch; Dược Viên mỗi cấp giảm 3 linh thạch giá luyện.
 const DAN_DUOC = {
-  tuLinh: { ten: "Tụ Linh Đan", icon: "💊", linhThach: 25, luongThuc: 10,
+  tuLinh: { ten: "Tụ Linh Đan", icon: "💊", linhThach: 45,
     moTa: "+25 tu vi cho 1 đệ tử (Đan Đạo Sơ Ngộ tăng thêm)" },
-  hoiThuong: { ten: "Hồi Thương Đan", icon: "🩹", linhThach: 30, luongThuc: 10,
+  hoiThuong: { ten: "Hồi Thương Đan", icon: "🩹", linhThach: 40,
     moTa: "Giảm 2 ngày bị thương cho 1 đệ tử" },
-  phaCanh: { ten: "Phá Cảnh Đan", icon: "🔮", linhThach: 60, luongThuc: 20,
+  phaCanh: { ten: "Phá Cảnh Đan", icon: "🔮", linhThach: 80,
     moTa: "+12% tỉ lệ đột phá lần tới cho 1 đệ tử" },
 };
 const PHA_CANH_BONUS = 12;
@@ -122,6 +123,8 @@ let state = null;
 let tabHienTai = TAB_SON_MON;
 let popupCongTrinh = null;
 let dangKhoiTao = false;
+let manTaoHinh = null; // bản nháp tạo/đổi hình Tông Chủ, chưa lưu cho tới khi xác nhận
+let ketQuaTaiGame = "khong-save"; // khong-save | hong | co-save
 
 // ---------- Tiện ích ----------
 
@@ -167,16 +170,31 @@ function anhGame(khoa) {
 
 // ---------- Quy tắc cân bằng dùng chung ----------
 
-// Tối đa đệ tử theo danh vọng: mặc định 6, >=25 là 8, >=60 là 10.
-// Nhận số danh vọng, object trạng thái, hoặc không truyền (dùng state hiện tại).
-function maxDeTu(s) {
-  let danhVong = 0;
-  if (typeof s === "number") danhVong = s;
-  else if (laObject(s)) danhVong = soNguyen(s.danhVong, 0, 0, 1000000);
-  else if (state) danhVong = state.danhVong;
-  if (danhVong >= 60) return 10;
-  if (danhVong >= 25) return 8;
-  return 6;
+// 0.5.1: không còn giới hạn số đệ tử. Giữ hàm này cho tương thích kiểm tra cũ.
+function maxDeTu() {
+  return Infinity;
+}
+
+// Giá thu nhận 1 đệ tử: gốc 50 linh thạch; danh vọng >=25 còn 45, >=60 còn 40.
+function giaThuNhan(s) {
+  // Không giới hạn đệ tử; từ đệ tử thứ 7 giá tăng dần 5 linh thạch/người
+  // để tông quá đông không phá cân bằng. Danh vọng cao giảm giá gốc.
+  const danhVong = typeof s === "number" ? s : (s ? s.danhVong : 0);
+  const soDe = s && Array.isArray(s.deTu) ? s.deTu.length : 0;
+  const goc = danhVong >= 60 ? 40 : danhVong >= 25 ? 45 : GIA_THU_NHAN;
+  return goc + Math.max(0, soDe - 6) * 5;
+}
+
+// Quy mô tông môn theo số đệ tử (không trần): tên quy mô + mốc kế tiếp để vẽ thanh.
+function quyMoTongMon(soDeTu) {
+  const moc = [
+    [0, "Tiểu tông"], [3, "Tông môn mới lập"], [6, "Tông môn vững nền"],
+    [10, "Tông môn hưng thịnh"], [15, "Đại tông một vùng"], [25, "Danh tông thiên hạ"],
+  ];
+  let i = 0;
+  while (i + 1 < moc.length && soDeTu >= moc[i + 1][0]) i++;
+  const tiep = i + 1 < moc.length ? moc[i + 1][0] : null;
+  return { ten: moc[i][1], mocTiep: tiep, phanTram: tiep ? Math.min(100, (soDeTu / tiep) * 100) : 100 };
 }
 
 // Tu vi cần để đột phá khỏi cảnh giới của đệ tử (hoặc số cảnh giới truyền vào).
@@ -239,12 +257,12 @@ const SU_KIEN = [
         },
       },
       {
-        nhan: "Đổi dược liệu (-20 lương thực, +10 tu vi cho 1 đệ tử ngẫu nhiên)",
+        nhan: "Đổi dược liệu (-15 linh thạch, +10 tu vi cho 1 đệ tử ngẫu nhiên)",
         ap: (s) => {
           const d = chonNgau(s.deTu);
           if (!d) return thatBai("Tông môn chưa có đệ tử để dùng dược liệu.");
-          if (s.luongThuc < 20) return thatBai("Không đủ 20 lương thực.");
-          s.luongThuc -= 20;
+          if (s.linhThach < 15) return thatBai("Không đủ 15 linh thạch.");
+          s.linhThach -= 15;
           d.tuVi += 10;
           return thanhCong(`Tông môn đổi được dược liệu, ${d.ten} tăng 10 tu vi.`);
         },
@@ -299,23 +317,20 @@ const SU_KIEN = [
     moTa: "Một thương đoàn nghỉ chân trước cổng, muốn mua linh dược của tông môn.",
     lua: [
       {
-        nhan: "Bán linh dược (-30 lương thực, +45 linh thạch)",
+        nhan: "Bán linh dược dự trữ (+35 linh thạch, -2 danh vọng)",
         ap: (s) => {
-          if (s.luongThuc < 30) {
-            return thatBai("Không đủ 30 lương thực để bán linh dược.");
-          }
-          s.luongThuc -= 30;
-          s.linhThach += 45;
-          return thanhCong("Tông môn bán linh dược, tốn 30 lương thực, nhận 45 linh thạch.");
+          s.linhThach += 35;
+          s.danhVong = Math.max(0, s.danhVong - 2);
+          return thanhCong("Tông môn bán linh dược dự trữ, nhận 35 linh thạch, danh vọng giảm 2.");
         },
       },
       {
-        nhan: "Mua lương thực (-40 linh thạch, +35 lương thực)",
+        nhan: "Mua dược liệu quý (-40 linh thạch, +1 Hồi Thương Đan vào kho)",
         ap: (s) => {
-          if (s.linhThach < 40) return thatBai("Không đủ 40 linh thạch để mua lương thực.");
+          if (s.linhThach < 40) return thatBai("Không đủ 40 linh thạch để mua dược liệu.");
           s.linhThach -= 40;
-          s.luongThuc += 35;
-          return thanhCong("Tông môn mua được 35 lương thực.");
+          s.khoDan.hoiThuong++;
+          return thanhCong("Tông môn mua được dược liệu quý, kho đan thêm 1 Hồi Thương Đan.");
         },
       },
       {
@@ -396,10 +411,10 @@ const SU_KIEN = [
     moTa: "Một con yêu thú nhỏ bị thương chạy lạc vào sân, mắt nhìn đệ tử đầy cảnh giác.",
     lua: [
       {
-        nhan: "Chữa trị rồi thả đi (-15 lương thực, +4 danh vọng)",
+        nhan: "Chữa trị rồi thả đi (-15 linh thạch, +4 danh vọng)",
         ap: (s) => {
-          if (s.luongThuc < 15) return thatBai("Không đủ 15 lương thực.");
-          s.luongThuc -= 15;
+          if (s.linhThach < 15) return thatBai("Không đủ 15 linh thạch.");
+          s.linhThach -= 15;
           s.danhVong += 4;
           return thanhCong("Yêu thú được chữa trị rồi thả về rừng, danh vọng tăng 4.");
         },
@@ -436,10 +451,10 @@ const SU_KIEN = [
     moTa: "Một kiếm khách phong trần ghé sơn môn, xin nghỉ một đêm và hứa sẽ hậu tạ.",
     lua: [
       {
-        nhan: "Tiếp đãi chu đáo (-20 lương thực, +5 danh vọng, đệ tử trung thành +3)",
+        nhan: "Tiếp đãi chu đáo (-20 linh thạch, +5 danh vọng, đệ tử trung thành +3)",
         ap: (s) => {
-          if (s.luongThuc < 20) return thatBai("Không đủ 20 lương thực.");
-          s.luongThuc -= 20;
+          if (s.linhThach < 20) return thatBai("Không đủ 20 linh thạch.");
+          s.linhThach -= 20;
           s.danhVong += 5;
           s.deTu.forEach((d) => { d.trungThanh = kep(d.trungThanh + 3, 0, 100); });
           return thanhCong("Kiếm khách cảm kích, danh vọng tăng 5, đệ tử thêm gắn bó (trung thành +3).");
@@ -477,18 +492,17 @@ const SU_KIEN = [
         },
       },
       {
-        nhan: "Hứng linh khí tưới Dược Viên (+20 lương thực)",
+        nhan: "Hứng linh khí nuôi linh dược (+15 linh thạch)",
         ap: (s) => {
-          s.luongThuc += 20;
-          return thanhCong("Dược Viên được tưới linh khí, thu thêm 20 lương thực.");
+          s.linhThach += 15;
+          return thanhCong("Dược Viên được tưới linh khí, linh dược bán được 15 linh thạch.");
         },
       },
       {
-        nhan: "Kết tụ linh thạch (-10 lương thực bày trận, +20 linh thạch)",
+        nhan: "Kết tụ linh thạch (-10 linh thạch bày trận, +25 linh thạch)",
         ap: (s) => {
-          if (s.luongThuc < 10) return thatBai("Không đủ 10 lương thực để bày trận.");
-          s.luongThuc -= 10;
-          s.linhThach += 20;
+          if (s.linhThach < 10) return thatBai("Không đủ 10 linh thạch để bày trận.");
+          s.linhThach += 15;
           return thanhCong("Trận pháp kết tụ được 20 linh thạch từ mưa linh khí.");
         },
       },
@@ -500,12 +514,11 @@ const SU_KIEN = [
     moTa: "Đệ tử tuần núi phát hiện vệt quặng linh thạch lộ ra sau cơn mưa lớn.",
     lua: [
       {
-        nhan: "Khai thác ngay (-20 lương thực nuôi thợ, +25 linh thạch)",
+        nhan: "Khai thác ngay (-20 linh thạch thuê thợ, +35 linh thạch)",
         ap: (s) => {
-          if (s.luongThuc < 20) return thatBai("Không đủ 20 lương thực.");
-          s.luongThuc -= 20;
-          s.linhThach += 25;
-          return thanhCong("Khai thác được 25 linh thạch từ mỏ lộ thiên.");
+          if (s.linhThach < 20) return thatBai("Không đủ 20 linh thạch thuê thợ.");
+          s.linhThach += 15;
+          return thanhCong("Khai thác được 35 linh thạch từ mỏ lộ thiên, trừ tiền thuê còn lãi 15.");
         },
       },
       {
@@ -572,19 +585,19 @@ const SU_KIEN = [
     moTa: "Sơn Hạ Phường Thị mở chợ phiên, hàng hóa phong phú, giá cả hôm nay rất hời.",
     lua: [
       {
-        nhan: "Mua lương thực dự trữ (-30 linh thạch, +32 lương thực)",
+        nhan: "Mua đan dược giá hời (-30 linh thạch, +1 Tụ Linh Đan vào kho)",
         ap: (s) => {
           if (s.linhThach < 30) return thatBai("Không đủ 30 linh thạch.");
           s.linhThach -= 30;
-          s.luongThuc += 32;
-          return thanhCong("Mua được 32 lương thực giá hời ở chợ phiên.");
+          s.khoDan.tuLinh++;
+          return thanhCong("Mua được 1 Tụ Linh Đan giá hời ở chợ phiên, đã cất vào kho đan.");
         },
       },
       {
-        nhan: "Bán dược liệu (-25 lương thực, +32 linh thạch)",
+        nhan: "Phái đệ tử rao bán dược liệu (+32 linh thạch, đệ tử trung thành -2)",
         ap: (s) => {
-          if (s.luongThuc < 25) return thatBai("Không đủ 25 lương thực.");
-          s.luongThuc -= 25;
+          if (!s.deTu.length) return thatBai("Tông môn chưa có đệ tử để rao bán.");
+          s.deTu.forEach((d) => { d.trungThanh = kep(d.trungThanh - 2, 0, 100); });
           s.linhThach += 32;
           return thanhCong("Bán dược liệu ở chợ phiên, nhận 32 linh thạch.");
         },
@@ -650,10 +663,10 @@ const SU_KIEN = [
         },
       },
       {
-        nhan: "Chăm sóc bằng lương thực (-15 lương thực, +3 danh vọng)",
+        nhan: "Mua thuốc chăm sóc (-15 linh thạch, +3 danh vọng)",
         ap: (s) => {
-          if (s.luongThuc < 15) return thatBai("Không đủ 15 lương thực.");
-          s.luongThuc -= 15;
+          if (s.linhThach < 15) return thatBai("Không đủ 15 linh thạch.");
+          s.linhThach -= 15;
           s.danhVong += 3;
           return thanhCong("Linh thú dần khỏe lại rồi về rừng, danh vọng tăng 3.");
         },
@@ -706,13 +719,12 @@ const SU_KIEN = [
     moTa: "Trong đống sách cũ có một đan phương viết tay, nét chữ đã mờ nhưng vẫn đọc được.",
     lua: [
       {
-        nhan: "Thử luyện theo đan phương (-20 linh thạch, -10 lương thực, +1 Tụ Linh Đan vào kho)",
+        nhan: "Thử luyện theo đan phương (-25 linh thạch, +1 Tụ Linh Đan vào kho)",
         ap: (s) => {
-          if (s.linhThach < 20 || s.luongThuc < 10) {
-            return thatBai("Cần 20 linh thạch và 10 lương thực để thử luyện.");
+          if (s.linhThach < 25) {
+            return thatBai("Cần 25 linh thạch để thử luyện theo đan phương.");
           }
-          s.linhThach -= 20;
-          s.luongThuc -= 10;
+          s.linhThach -= 25;
           s.khoDan.tuLinh++;
           return thanhCong("Luyện thành 1 Tụ Linh Đan theo đan phương, đã cất vào kho đan.");
         },
@@ -739,19 +751,19 @@ const SU_KIEN = [
     moTa: "Dân làng dưới núi lên cầu cứu: ruộng linh cốc bị sâu bệnh, mùa màng sắp mất trắng.",
     lua: [
       {
-        nhan: "Phái đệ tử xuống giúp (+6 danh vọng, +12 lương thực dân làng biếu)",
+        nhan: "Phái đệ tử xuống giúp (+6 danh vọng, +15 linh thạch dân làng biếu)",
         ap: (s) => {
           if (!s.deTu.length) return thatBai("Tông môn chưa có đệ tử.");
           s.danhVong += 6;
-          s.luongThuc += 12;
-          return thanhCong("Đệ tử giúp dân diệt sâu bệnh, danh vọng tăng 6, được biếu 12 lương thực.");
+          s.linhThach += 15;
+          return thanhCong("Đệ tử giúp dân diệt sâu bệnh, danh vọng tăng 6, được biếu 15 linh thạch.");
         },
       },
       {
-        nhan: "Tặng lương thực cứu trợ (-25 lương thực, +5 danh vọng)",
+        nhan: "Tặng linh thạch cứu trợ (-25 linh thạch, +5 danh vọng)",
         ap: (s) => {
-          if (s.luongThuc < 25) return thatBai("Không đủ 25 lương thực.");
-          s.luongThuc -= 25;
+          if (s.linhThach < 25) return thatBai("Không đủ 25 linh thạch.");
+          s.linhThach -= 25;
           s.danhVong += 5;
           return thanhCong("Dân làng nhận cứu trợ, danh vọng tăng 5.");
         },
@@ -910,18 +922,18 @@ const MUC_TIEU = [
   {
     id: "duoc-vien-1",
     moTa: "Nâng Dược Viên lên cấp 1",
-    thuong: "+40 lương thực",
+    thuong: "+40 linh thạch",
     tienDo: (s) => `cấp ${Math.min(s.duocVien, 1)}/1`,
     dat: (s) => s.duocVien >= 1,
-    ap: (s) => { s.luongThuc += 40; },
+    ap: (s) => { s.linhThach += 40; },
   },
   {
     id: "nam-de-tu",
     moTa: "Thu nhận đủ 5 đệ tử",
-    thuong: "+50 lương thực",
+    thuong: "+50 linh thạch",
     tienDo: (s) => `${Math.min(s.deTu.length, 5)}/5 đệ tử`,
     dat: (s) => s.deTu.length >= 5,
-    ap: (s) => { s.luongThuc += 50; },
+    ap: (s) => { s.linhThach += 50; },
   },
   {
     id: "truc-co",
@@ -1074,13 +1086,12 @@ function tenPhapKhi(pk) {
 
 // Tổng hiệu ứng của đệ tử: tính cách + thiên phú chính/phụ + pháp khí + chức vị.
 function hieuUngDeTu(d, s) {
-  const tong = { tuLuyen: 0, san: 0, ruiRo: 0, dotPha: 0, trungThanh: 0, dan: 0, thuongNgay: 0, doiTrungThanh: null };
+  const tong = { tuLuyen: 0, san: 0, ruiRo: 0, dotPha: 0, trungThanh: 0, dan: 0, thuongNgay: 0 };
   if (!laObject(d)) return tong;
   const cong = (hieuUng) => {
     if (!hieuUng) return;
     for (const [k, v] of Object.entries(hieuUng)) {
-      if (k === "doiTrungThanh") tong.doiTrungThanh = v;
-      else tong[k] = (tong[k] || 0) + v;
+      tong[k] = (tong[k] || 0) + v;
     }
   };
   const tc = timTheoId(TINH_CACH, d.tinhCach);
@@ -1109,9 +1120,6 @@ function moTaHieuUng(hieuUng) {
   if (hieuUng.trungThanh) phan.push(`trung thành ${dinhDangDelta(hieuUng.trungThanh)}/ngày`);
   if (hieuUng.dan) phan.push(`đan dược ${dinhDangDelta(hieuUng.dan)}% hiệu quả`);
   if (hieuUng.thuongNgay) phan.push(`bị thương khi săn ${dinhDangDelta(hieuUng.thuongNgay)} ngày`);
-  if (hieuUng.doiTrungThanh !== null && hieuUng.doiTrungThanh !== undefined) {
-    phan.push(`đói chỉ mất ${Math.abs(hieuUng.doiTrungThanh)} trung thành/ngày`);
-  }
   return phan.join(", ");
 }
 
@@ -1129,6 +1137,336 @@ function moTaThuocTinh(d) {
   };
 }
 
+
+// ---------- Tông Chủ: tạo hình chibi + xuất thân (0.5.1) ----------
+// Nhân vật dựng bằng lớp SVG nguyên bản ghép mắt/miệng/tóc/trang phục,
+// phong cách chibi kem sáng hợp game. Không dùng ảnh của game nào khác.
+
+const MAT_TONG_CHU = [
+  { id: "tron", ten: "Mắt tròn" },
+  { id: "sac", ten: "Mắt sắc" },
+  { id: "cuoi", ten: "Mắt cười" },
+  { id: "to", ten: "Mắt to long lanh" },
+  { id: "hep", ten: "Mắt hẹp điềm tĩnh" },
+  { id: "nhay", ten: "Mắt nháy" },
+  { id: "buon", ten: "Mắt trầm" },
+  { id: "gian", ten: "Mắt cương nghị" },
+];
+const MIENG_TONG_CHU = [
+  { id: "cuoi-nhe", ten: "Cười nhẹ" },
+  { id: "cuoi-tuoi", ten: "Cười tươi" },
+  { id: "thang", ten: "Miệng thẳng" },
+  { id: "nho", ten: "Miệng nhỏ" },
+  { id: "lech", ten: "Cười lệch" },
+  { id: "mo", ten: "Miệng mở" },
+];
+const TOC_TONG_CHU = [
+  { id: "bui-cao", ten: "Búi cao", mau: "#4a3226", mauNhat: "#6b4a35" },
+  { id: "toc-dai", ten: "Tóc dài", mau: "#3a2b3f", mauNhat: "#5d4766" },
+  { id: "hai-bui", ten: "Hai búi", mau: "#7a4030", mauNhat: "#9c5a42" },
+  { id: "toc-xoa", ten: "Tóc xõa bạc", mau: "#b9b3c4", mauNhat: "#d8d2e2" },
+  { id: "toc-ngan", ten: "Tóc ngắn", mau: "#26343a", mauNhat: "#3e5560" },
+  { id: "bui-tram", ten: "Búi trâm vàng", mau: "#2e2118", mauNhat: "#4d3826" },
+];
+const TRANG_PHUC_TONG_CHU = [
+  { id: "trang-xam", ten: "Bạch y", mau: "#f4efe2", vien: "#6b6257", dai: "#4d463c" },
+  { id: "lam", ten: "Lam y", mau: "#5d7fa8", vien: "#3d5a7d", dai: "#2e4560" },
+  { id: "luc-ngoc", ten: "Lục ngọc", mau: "#8fbf9f", vien: "#5d8a6d", dai: "#41634d" },
+  { id: "vang-nau", ten: "Hoàng y", mau: "#d9a85c", vien: "#a97a38", dai: "#7d5a26" },
+  { id: "do", ten: "Hồng y", mau: "#b85c50", vien: "#8a3d34", dai: "#662b24" },
+  { id: "tim", ten: "Tử y", mau: "#9a7fc0", vien: "#71589c", dai: "#513d73" },
+];
+
+// Xuất thân ngẫu nhiên của Tông Chủ: thưởng khởi đầu áp đúng một lần khi lập tông
+// (hoặc khi hoàn thiện Tông Chủ cho save cũ).
+const XUAT_THAN = [
+  {
+    id: "con-nha-nong", ten: "Con nhà nông", icon: "🌾",
+    moTa: "Lớn lên bên ruộng linh cốc, quen lao động, được dân sơn hạ tin cậy. Một đệ tử khỏe mạnh theo bạn lập tông.",
+    thuong: "Thêm 1 đệ tử khởi đầu (trung thành 90)",
+    ap: (s) => {
+      const d = taoDeTu(s);
+      d.trungThanh = 90;
+      s.deTu.push(d);
+      return `đệ tử ${d.ten} theo Tông Chủ lập tông`;
+    },
+  },
+  {
+    id: "thu-sinh-ngheo", ten: "Thư sinh nghèo", icon: "📚",
+    moTa: "Đọc vạn cuốn sách trong thư viện cũ, hiểu công pháp hơn người dù túi rỗng.",
+    thuong: "+3 danh vọng, đệ tử đầu tiên +15 tu vi",
+    ap: (s) => {
+      s.danhVong += 3;
+      if (s.deTu[0]) s.deTu[0].tuVi += 15;
+      return "danh vọng +3, đệ tử đầu tiên +15 tu vi";
+    },
+  },
+  {
+    id: "con-thuong-gia", ten: "Con thương gia", icon: "🏮",
+    moTa: "Nhà buôn ở phường thị sơn hạ, cha mẹ cho một khoản vốn lập nghiệp.",
+    thuong: "+120 linh thạch",
+    ap: (s) => { s.linhThach += 120; return "linh thạch +120"; },
+  },
+  {
+    id: "de-tu-sa-sut", ten: "Đệ tử tông môn sa sút", icon: "🏯",
+    moTa: "Từng tu luyện ở một tông môn đã tàn, mang theo một viên đan quý và chút danh tiếng cũ.",
+    thuong: "+5 danh vọng, +1 Phá Cảnh Đan vào kho",
+    ap: (s) => {
+      s.danhVong += 5;
+      s.khoDan.phaCanh++;
+      return "danh vọng +5, kho đan +1 Phá Cảnh Đan";
+    },
+  },
+  {
+    id: "tho-san-son-da", ten: "Thợ săn sơn dã", icon: "🏹",
+    moTa: "Quen rừng núi và yêu thú, mang theo tiền bán da thú cùng thuốc trị thương.",
+    thuong: "+40 linh thạch, +1 Hồi Thương Đan vào kho",
+    ap: (s) => {
+      s.linhThach += 40;
+      s.khoDan.hoiThuong++;
+      return "linh thạch +40, kho đan +1 Hồi Thương Đan";
+    },
+  },
+  {
+    id: "y-su-lang-thang", ten: "Y sư lang thang", icon: "🌿",
+    moTa: "Đi khắp sơn hạ chữa bệnh cho dân, trong tay nải luôn có đan dược dự phòng.",
+    thuong: "+1 Tụ Linh Đan và +1 Hồi Thương Đan vào kho",
+    ap: (s) => {
+      s.khoDan.tuLinh++;
+      s.khoDan.hoiThuong++;
+      return "kho đan +1 Tụ Linh Đan, +1 Hồi Thương Đan";
+    },
+  },
+];
+
+function xuatThanTheoId(id) {
+  return XUAT_THAN.find((x) => x.id === id) || null;
+}
+
+function ngoaiHinhMacDinh() {
+  return { mat: "tron", mieng: "cuoi-nhe", toc: "bui-cao", trangPhuc: "trang-xam" };
+}
+
+function ngoaiHinhNgauNhien() {
+  return {
+    mat: chonNgau(MAT_TONG_CHU).id,
+    mieng: chonNgau(MIENG_TONG_CHU).id,
+    toc: chonNgau(TOC_TONG_CHU).id,
+    trangPhuc: chonNgau(TRANG_PHUC_TONG_CHU).id,
+  };
+}
+
+function chuanHoaNgoaiHinh(raw) {
+  const macDinh = ngoaiHinhMacDinh();
+  if (!laObject(raw)) return macDinh;
+  return {
+    mat: timTheoId(MAT_TONG_CHU, raw.mat) ? raw.mat : macDinh.mat,
+    mieng: timTheoId(MIENG_TONG_CHU, raw.mieng) ? raw.mieng : macDinh.mieng,
+    toc: timTheoId(TOC_TONG_CHU, raw.toc) ? raw.toc : macDinh.toc,
+    trangPhuc: timTheoId(TRANG_PHUC_TONG_CHU, raw.trangPhuc) ? raw.trangPhuc : macDinh.trangPhuc,
+  };
+}
+
+function chuanHoaTongChu(raw) {
+  if (!laObject(raw)) return null;
+  const ten = chuoiSach(raw.ten, 30);
+  if (!ten) return null;
+  return {
+    ten,
+    ngoaiHinh: chuanHoaNgoaiHinh(raw.ngoaiHinh),
+    xuatThan: xuatThanTheoId(raw.xuatThan) ? raw.xuatThan : XUAT_THAN[0].id,
+    ngayLap: soNguyen(raw.ngayLap, 1, 1, 1000000),
+  };
+}
+
+// Vẽ Tông Chủ chibi bằng SVG ghép lớp: tóc sau -> trang phục -> mặt -> mắt/miệng -> tóc trước.
+// thuNho=true thì cắt khung lấy phần đầu để làm avatar header.
+function svgTongChu(ngoaiHinh, thuNho) {
+  const nh = chuanHoaNgoaiHinh(ngoaiHinh);
+  const toc = timTheoId(TOC_TONG_CHU, nh.toc);
+  const tp = timTheoId(TRANG_PHUC_TONG_CHU, nh.trangPhuc);
+  const da = "#ffe3c2";
+  const daDam = "#f2c491";
+
+  // Tóc phía sau lưng (tóc dài/xõa/hai búi dài).
+  let tocSau = "";
+  if (nh.toc === "toc-dai" || nh.toc === "toc-xoa") {
+    tocSau = `<path d="M52 58 Q46 150 56 196 Q100 210 144 196 Q154 150 148 58 Q100 30 52 58Z" fill="${toc.mau}"/>`;
+  } else if (nh.toc === "hai-bui") {
+    tocSau = `<path d="M54 70 Q50 140 62 168 L78 168 Q70 120 72 78Z" fill="${toc.mau}"/>
+      <path d="M146 70 Q150 140 138 168 L122 168 Q130 120 128 78Z" fill="${toc.mau}"/>`;
+  }
+
+  // Trang phục: thân áo, tay áo, cổ chéo, đai lưng, chân.
+  const trangPhuc = `
+    <path d="M62 138 Q46 168 42 196 L64 202 Q66 176 72 156Z" fill="${tp.mau}" stroke="${tp.vien}" stroke-width="3"/>
+    <path d="M138 138 Q154 168 158 196 L136 202 Q134 176 128 156Z" fill="${tp.mau}" stroke="${tp.vien}" stroke-width="3"/>
+    <circle cx="50" cy="202" r="8" fill="${da}"/>
+    <circle cx="150" cy="202" r="8" fill="${da}"/>
+    <path d="M68 128 L132 128 L142 214 Q100 224 58 214Z" fill="${tp.mau}" stroke="${tp.vien}" stroke-width="3"/>
+    <path d="M82 128 L100 152 L118 128 L108 124 L100 138 L92 124Z" fill="#fffaf0" stroke="${tp.vien}" stroke-width="2.5"/>
+    <path d="M82 128 L118 168 M118 128 L82 168" stroke="${tp.vien}" stroke-width="4" fill="none" opacity=".55"/>
+    <rect x="62" y="168" width="76" height="11" rx="5" fill="${tp.dai}"/>
+    <rect x="93" y="166" width="14" height="15" rx="3" fill="#e8c268" stroke="#a97a38" stroke-width="2"/>
+    <ellipse cx="82" cy="224" rx="13" ry="6" fill="#4d463c"/>
+    <ellipse cx="118" cy="224" rx="13" ry="6" fill="#4d463c"/>`;
+
+  // Mặt + tai + má hồng.
+  const mat = `
+    <rect x="90" y="112" width="20" height="20" rx="7" fill="${daDam}"/>
+    <circle cx="57" cy="88" r="10" fill="${da}"/>
+    <circle cx="143" cy="88" r="10" fill="${da}"/>
+    <ellipse cx="100" cy="86" rx="44" ry="42" fill="${da}"/>
+    <ellipse cx="72" cy="104" rx="9" ry="5.5" fill="#f6b48a" opacity=".75"/>
+    <ellipse cx="128" cy="104" rx="9" ry="5.5" fill="#f6b48a" opacity=".75"/>`;
+
+  // Mắt theo kiểu đã chọn (tâm hai mắt x=82 và x=118, y=90).
+  const longDen = "#3a2a20";
+  let matVe = "";
+  const matTron = (cx, ry) => `
+    <ellipse cx="${cx}" cy="90" rx="7.5" ry="${ry}" fill="#fff"/>
+    <circle cx="${cx}" cy="91" r="4.6" fill="#6b4429"/>
+    <circle cx="${cx}" cy="91" r="2.3" fill="${longDen}"/>
+    <circle cx="${cx + 1.8}" cy="88.6" r="1.5" fill="#fff"/>`;
+  if (nh.mat === "tron") {
+    matVe = `<path d="M72 76 Q82 71 92 76 M108 76 Q118 71 128 76" stroke="${longDen}" stroke-width="3" fill="none" stroke-linecap="round"/>${matTron(82, 8)}${matTron(118, 8)}`;
+  } else if (nh.mat === "sac") {
+    matVe = `<path d="M71 74 L93 79 M129 74 L107 79" stroke="${longDen}" stroke-width="3.4" fill="none" stroke-linecap="round"/>
+      <path d="M73 90 Q82 83 91 90 Q82 96 73 90Z" fill="#fff"/><circle cx="82" cy="90" r="3.8" fill="#6b4429"/><circle cx="82" cy="90" r="1.9" fill="${longDen}"/>
+      <path d="M109 90 Q118 83 127 90 Q118 96 109 90Z" fill="#fff"/><circle cx="118" cy="90" r="3.8" fill="#6b4429"/><circle cx="118" cy="90" r="1.9" fill="${longDen}"/>`;
+  } else if (nh.mat === "cuoi") {
+    matVe = `<path d="M72 76 Q82 71 92 76 M108 76 Q118 71 128 76" stroke="${longDen}" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <path d="M73 92 Q82 83 91 92 M109 92 Q118 83 127 92" stroke="${longDen}" stroke-width="3.6" fill="none" stroke-linecap="round"/>`;
+  } else if (nh.mat === "to") {
+    matVe = `<path d="M71 73 Q82 68 93 73 M107 73 Q118 68 129 73" stroke="${longDen}" stroke-width="3" fill="none" stroke-linecap="round"/>${matTron(82, 10)}${matTron(118, 10)}
+      <circle cx="79" cy="95" r="1.3" fill="#fff"/><circle cx="115" cy="95" r="1.3" fill="#fff"/>`;
+  } else if (nh.mat === "hep") {
+    matVe = `<path d="M72 77 Q82 74 92 77 M108 77 Q118 74 128 77" stroke="${longDen}" stroke-width="2.8" fill="none" stroke-linecap="round"/>
+      <path d="M74 90 Q82 86 90 90 M110 90 Q118 86 126 90" stroke="${longDen}" stroke-width="3.2" fill="none" stroke-linecap="round"/>`;
+  } else if (nh.mat === "nhay") {
+    matVe = `<path d="M72 76 Q82 71 92 76 M108 76 Q118 71 128 76" stroke="${longDen}" stroke-width="3" fill="none" stroke-linecap="round"/>${matTron(82, 8)}
+      <path d="M109 91 Q118 97 127 91" stroke="${longDen}" stroke-width="3.6" fill="none" stroke-linecap="round"/>`;
+  } else if (nh.mat === "buon") {
+    matVe = `<path d="M72 72 Q82 78 92 74 M128 72 Q118 78 108 74" stroke="${longDen}" stroke-width="3" fill="none" stroke-linecap="round"/>${matTron(82, 7)}${matTron(118, 7)}
+      <path d="M74 84 Q82 81 90 84 M110 84 Q118 81 126 84" stroke="${longDen}" stroke-width="2.6" fill="none" stroke-linecap="round"/>`;
+  } else { // gian / cương nghị
+    matVe = `<path d="M71 72 L93 80 M129 72 L107 80" stroke="${longDen}" stroke-width="4" fill="none" stroke-linecap="round"/>${matTron(82, 7)}${matTron(118, 7)}`;
+  }
+
+  // Miệng theo kiểu đã chọn (tâm x=100, y=108).
+  let miengVe = "";
+  if (nh.mieng === "cuoi-nhe") {
+    miengVe = `<path d="M91 107 Q100 114 109 107" stroke="#a85b47" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+  } else if (nh.mieng === "cuoi-tuoi") {
+    miengVe = `<path d="M88 105 Q100 120 112 105 Q100 111 88 105Z" fill="#b85c50"/><path d="M93 112 Q100 117 107 112 Q100 114 93 112Z" fill="#e58a7d"/>`;
+  } else if (nh.mieng === "thang") {
+    miengVe = `<path d="M92 109 L108 109" stroke="#a85b47" stroke-width="3" stroke-linecap="round"/>`;
+  } else if (nh.mieng === "nho") {
+    miengVe = `<ellipse cx="100" cy="109" rx="4" ry="3" fill="#b85c50"/>`;
+  } else if (nh.mieng === "lech") {
+    miengVe = `<path d="M90 110 Q102 115 111 105" stroke="#a85b47" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+  } else { // mo
+    miengVe = `<ellipse cx="100" cy="110" rx="6" ry="7" fill="#9c4a3f"/><ellipse cx="100" cy="114" rx="4" ry="3" fill="#e58a7d"/>`;
+  }
+
+  // Tóc phía trước theo kiểu đã chọn.
+  let tocTruoc = "";
+  const mai = `<path d="M56 84 Q54 44 100 42 Q146 44 144 84 Q132 60 116 66 Q104 54 92 66 Q68 58 56 84Z" fill="${toc.mau}"/>`;
+  if (nh.toc === "bui-cao") {
+    tocTruoc = `<circle cx="100" cy="30" r="17" fill="${toc.mau}"/>
+      <path d="M88 22 Q100 14 112 22" stroke="${toc.mauNhat}" stroke-width="4" fill="none" stroke-linecap="round"/>
+      <path d="M112 34 Q128 44 126 66 L116 62 Q118 46 108 38Z" fill="#e8ddc4"/>${mai}
+      <path d="M58 78 Q54 108 64 122 L74 116 Q66 98 68 80Z" fill="${toc.mau}"/>
+      <path d="M142 78 Q146 108 136 122 L126 116 Q134 98 132 80Z" fill="${toc.mau}"/>`;
+  } else if (nh.toc === "toc-dai") {
+    tocTruoc = `${mai}
+      <path d="M56 76 Q52 130 64 158 L78 150 Q68 112 70 80Z" fill="${toc.mau}"/>
+      <path d="M144 76 Q148 130 136 158 L122 150 Q132 112 130 80Z" fill="${toc.mau}"/>
+      <circle cx="128" cy="58" r="6" fill="#c9a7e8"/><circle cx="138" cy="66" r="4.5" fill="#e3d0f5"/>`;
+  } else if (nh.toc === "hai-bui") {
+    tocTruoc = `<circle cx="62" cy="42" r="16" fill="${toc.mau}"/>
+      <circle cx="138" cy="42" r="16" fill="${toc.mau}"/>
+      <circle cx="62" cy="42" r="6" fill="#e88ca0"/><circle cx="138" cy="42" r="6" fill="#e88ca0"/>${mai}`;
+  } else if (nh.toc === "toc-xoa") {
+    tocTruoc = `${mai}
+      <path d="M54 74 Q48 140 62 176 L80 166 Q68 118 70 78Z" fill="${toc.mau}"/>
+      <path d="M146 74 Q152 140 138 176 L120 166 Q132 118 130 78Z" fill="${toc.mau}"/>
+      <path d="M70 52 Q100 40 130 52" stroke="${toc.mauNhat}" stroke-width="4" fill="none" stroke-linecap="round"/>`;
+  } else if (nh.toc === "toc-ngan") {
+    tocTruoc = `<path d="M55 82 Q52 40 100 38 Q148 40 145 82 Q138 58 120 62 Q128 48 108 56 Q84 46 70 62 Q58 64 55 82Z" fill="${toc.mau}"/>
+      <path d="M66 54 Q92 42 122 50" stroke="${toc.mauNhat}" stroke-width="4" fill="none" stroke-linecap="round"/>`;
+  } else { // bui-tram
+    tocTruoc = `<circle cx="100" cy="32" r="15" fill="${toc.mau}"/>
+      <path d="M78 24 L126 40" stroke="#d9a13a" stroke-width="5" stroke-linecap="round"/>
+      <circle cx="128" cy="41" r="5" fill="#e8c268"/>
+      <path d="M128 46 L128 62" stroke="#d9a13a" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="128" cy="66" r="4" fill="#b85c50"/>${mai}
+      <path d="M58 78 Q56 104 64 118 L73 112 Q67 96 68 80Z" fill="${toc.mau}"/>
+      <path d="M142 78 Q144 104 136 118 L127 112 Q133 96 132 80Z" fill="${toc.mau}"/>`;
+  }
+
+  const khung = thuNho ? "34 4 132 132" : "0 0 200 236";
+  return `<svg class="svg-tong-chu${thuNho ? " svg-thu-nho" : ""}" viewBox="${khung}" role="img" aria-label="Tông Chủ" xmlns="http://www.w3.org/2000/svg">${tocSau}${trangPhuc}${mat}${matVe}${miengVe}${tocTruoc}</svg>`;
+}
+
+// Mở màn tạo hình. cheDo: "moi" (ván mới) | "hoan-thien" (save cũ) | "doi" (đổi ngoại hình).
+function moManTaoHinh(cheDo) {
+  const tc = state && state.tongChu ? state.tongChu : null;
+  manTaoHinh = {
+    cheDo,
+    tenTongChu: tc ? tc.ten : "",
+    tenTong: state ? state.ten : TEN_MAC_DINH,
+    ngoaiHinh: tc ? { ...tc.ngoaiHinh } : ngoaiHinhNgauNhien(),
+    xuatThan: tc ? tc.xuatThan : chonNgau(XUAT_THAN).id,
+  };
+  renderAll();
+}
+
+// Xác nhận màn tạo hình: lập tông mới / hoàn thiện save cũ / lưu ngoại hình mới.
+function xacNhanTaoHinh() {
+  if (!manTaoHinh) return;
+  const tenTongChu = chuoiSach(manTaoHinh.tenTongChu, 30);
+  const tenTong = chuoiSach(manTaoHinh.tenTong, 30);
+  if (!tenTongChu) { hienThongBao("Hãy nhập tên cho Tông Chủ trước đã."); return; }
+  if (!tenTong) { hienThongBao("Hãy nhập tên cho tông môn trước đã."); return; }
+  const xuatThan = xuatThanTheoId(manTaoHinh.xuatThan) || XUAT_THAN[0];
+
+  if (manTaoHinh.cheDo === "moi") {
+    state = taoGameMoi(tenTong);
+    state.tongChu = {
+      ten: tenTongChu,
+      ngoaiHinh: chuanHoaNgoaiHinh(manTaoHinh.ngoaiHinh),
+      xuatThan: xuatThan.id,
+      ngayLap: 1,
+    };
+    const ketQua = xuatThan.ap(state);
+    ghiNhat(`Tông Chủ ${tenTongChu} lập ${tenTong}. Xuất thân: ${xuatThan.ten} (${ketQua}).`);
+  } else if (manTaoHinh.cheDo === "hoan-thien") {
+    state.ten = tenTong;
+    state.tongChu = {
+      ten: tenTongChu,
+      ngoaiHinh: chuanHoaNgoaiHinh(manTaoHinh.ngoaiHinh),
+      xuatThan: xuatThan.id,
+      ngayLap: 1,
+    };
+    const ketQua = xuatThan.ap(state);
+    ghiNhat(`Tông Chủ ${tenTongChu} chính thức lộ diện. Xuất thân: ${xuatThan.ten} (${ketQua}).`);
+  } else { // doi ngoại hình: giữ nguyên xuất thân, không áp thưởng lại
+    state.ten = tenTong;
+    state.tongChu = {
+      ten: tenTongChu,
+      ngoaiHinh: chuanHoaNgoaiHinh(manTaoHinh.ngoaiHinh),
+      xuatThan: state.tongChu ? state.tongChu.xuatThan : xuatThan.id,
+      ngayLap: state.tongChu ? state.tongChu.ngayLap : 1,
+    };
+    ghiNhat(`Tông Chủ ${tenTongChu} đổi ngoại hình mới.`);
+  }
+  manTaoHinh = null;
+  tabHienTai = TAB_SON_MON;
+  popupCongTrinh = null;
+  capNhat();
+}
+
 // ---------- Trạng thái ----------
 
 function taoTrangThaiMoi(ten) {
@@ -1138,8 +1476,9 @@ function taoTrangThaiMoi(ten) {
     ten: tenSach,
     ngay: 1,
     linhThach: 200,
-    luongThuc: 100,
     danhVong: 0,
+    tongChu: null, // chưa tạo hình: màn bắt đầu game sẽ hỏi
+    daBoKhoDuTru: true,
     tangKinh: 0,
     duocVien: 0,
     deTu: [],
@@ -1407,13 +1746,21 @@ function chuanHoaTrangThai(raw) {
     kyNgo = { ngay: ngayHienTai, suKienIdx, daDung: false, ketQua: null };
   }
 
+  // 0.5.1 bỏ hẳn kho dự trữ cũ: save cũ còn số dự trữ thì quy đổi một lần
+  // theo tỉ lệ 2 dự trữ = 1 linh thạch (142 -> 71), cờ daBoKhoDuTru chống quy đổi lại.
+  let linhThach = soNguyen(raw.linhThach, 200, 0, 1000000000);
+  if (raw.daBoKhoDuTru !== true && typeof raw.luongThuc === "number" && raw.luongThuc > 0) {
+    linhThach += Math.floor(raw.luongThuc / 2);
+  }
+
   return {
     phienBan: PHIEN_BAN,
     ten,
     ngay: ngayHienTai,
-    linhThach: soNguyen(raw.linhThach, 200, 0, 1000000000),
-    luongThuc: soNguyen(raw.luongThuc, 100, 0, 1000000000),
+    linhThach,
     danhVong: soNguyen(raw.danhVong, 0, 0, 1000000),
+    tongChu: chuanHoaTongChu(raw.tongChu),
+    daBoKhoDuTru: true,
     tangKinh: soNguyen(raw.tangKinh, 0, 0, MAX_CONG_TRINH),
     duocVien: soNguyen(raw.duocVien, 0, 0, MAX_CONG_TRINH),
     deTu,
@@ -1446,6 +1793,9 @@ function khoLuuTru() {
 
 function luuGame(s) {
   const trangThai = s || state;
+  // Đang ở màn tạo Tông Chủ cho ván mới thì chưa ghi đè save cũ.
+  if (!s && manTaoHinh && manTaoHinh.cheDo === "moi") return;
+  if (!s && trangThai && !trangThai.tongChu && ketQuaTaiGame !== "co-save") return;
   const kho = khoLuuTru();
   if (!trangThai || !kho) return;
   try {
@@ -1459,7 +1809,7 @@ function luuGame(s) {
 // Chưa từng có save nào thì trả null để nơi gọi tạo game mới lần đầu.
 function taiGame() {
   const kho = khoLuuTru();
-  if (!kho) return null;
+  if (!kho) { ketQuaTaiGame = "khong-save"; return null; }
 
   let coSaveHong = false;
   for (const khoa of [SAVE_KEY, SAVE_KEY_CU]) {
@@ -1473,6 +1823,7 @@ function taiGame() {
     try {
       const trangThai = chuanHoaTrangThai(JSON.parse(raw));
       if (trangThai) {
+        ketQuaTaiGame = "co-save";
         luuGame(trangThai); // ghi lại theo định dạng v3
         return trangThai;
       }
@@ -1483,14 +1834,14 @@ function taiGame() {
   }
 
   if (coSaveHong) {
-    const moi = taoGameMoi(TEN_MAC_DINH);
-    luuGame(moi);
+    ketQuaTaiGame = "hong";
     hienThongBao(
-      "Dữ liệu lưu cũ bị hỏng nên không đọc được. Tông môn mới " +
-      `${TEN_MAC_DINH} đã được tạo để chơi tiếp.`
+      "Dữ liệu lưu cũ bị hỏng nên không đọc được. " +
+      "Hãy tạo Tông Chủ để lập tông môn mới."
     );
-    return moi;
+    return null;
   }
+  ketQuaTaiGame = "khong-save";
   return null;
 }
 
@@ -1509,14 +1860,12 @@ function kiemTraKetThuc() {
 // ---------- Hành động ----------
 
 function thuNhan() {
-  if (!state || state.ketThuc) return;
-  const toiDa = maxDeTu(state);
-  if (state.deTu.length >= toiDa) {
-    ghiNhat(`Tông môn đã đủ ${toiDa} đệ tử (tăng danh vọng để mở thêm suất).`);
-  } else if (state.linhThach < GIA_THU_NHAN) {
-    ghiNhat(`Không đủ ${GIA_THU_NHAN} linh thạch để thu nhận đệ tử.`);
+  if (!state || state.ketThuc || manTaoHinh) return;
+  const gia = giaThuNhan(state);
+  if (state.linhThach < gia) {
+    ghiNhat(`Không đủ ${gia} linh thạch để thu nhận đệ tử.`);
   } else {
-    state.linhThach -= GIA_THU_NHAN;
+    state.linhThach -= gia;
     const d = taoDeTu(state);
     state.deTu.push(d);
     ghiNhat(`Thu nhận đệ tử ${d.ten}, tư chất ${d.tuChat}/5, linh căn ${moTaThuocTinh(d).linhCan}, trung thành ${d.trungThanh}/100.`);
@@ -1550,17 +1899,13 @@ function chonUngVien(idx) {
   damBaoUngVien();
   const uv = state.ungVien.danhSach[idx];
   if (!uv) return;
-  const toiDa = maxDeTu(state);
-  if (state.deTu.length >= toiDa) {
-    const msg = `Tông môn đã đủ ${toiDa} đệ tử, tăng danh vọng để mở thêm suất rồi mới thu nhận ${uv.ten}.`;
-    ghiNhat(msg);
-    hienThongBao(msg);
-  } else if (state.linhThach < GIA_THU_NHAN) {
-    const msg = `Không đủ ${GIA_THU_NHAN} linh thạch để thu nhận ${uv.ten} (hiện có ${state.linhThach}).`;
+  const gia = giaThuNhan(state);
+  if (state.linhThach < gia) {
+    const msg = `Không đủ ${gia} linh thạch để thu nhận ${uv.ten} (hiện có ${state.linhThach}).`;
     ghiNhat(msg);
     hienThongBao(msg);
   } else {
-    state.linhThach -= GIA_THU_NHAN;
+    state.linhThach -= gia;
     state.deTu.push(uv);
     // Hai ứng viên còn lại ở lại chờ trong ngày, bổ sung một người mới đủ 3.
     const conLai = state.ungVien.danhSach.filter((x) => x !== uv);
@@ -1569,7 +1914,7 @@ function chonUngVien(idx) {
     state.ungVien = { ngay: state.ngay, danhSach: conLai };
     const mt = moTaThuocTinh(uv);
     ghiNhat(
-      `Thu nhận đệ tử ${uv.ten} (tốn ${GIA_THU_NHAN} linh thạch), tư chất ${uv.tuChat}/5, ` +
+      `Thu nhận đệ tử ${uv.ten} (tốn ${gia} linh thạch), tư chất ${uv.tuChat}/5, ` +
       `linh căn ${mt.linhCan}, tính cách ${mt.tinhCach}, trung thành ${uv.trungThanh}/100.`
     );
   }
@@ -1607,26 +1952,21 @@ function giaDan(loai, s) {
   const dan = DAN_DUOC[loai];
   if (!dan) return null;
   const duocVien = trangThai ? soNguyen(trangThai.duocVien, 0, 0, MAX_CONG_TRINH) : 0;
-  return {
-    linhThach: dan.linhThach,
-    luongThuc: Math.max(0, dan.luongThuc - duocVien * 2),
-  };
+  return { linhThach: Math.max(5, dan.linhThach - duocVien * 3) };
 }
 
 function luyenDan(loai) {
   if (!state || state.ketThuc || !DAN_DUOC[loai]) return;
   const dan = DAN_DUOC[loai];
   const gia = giaDan(loai, state);
-  if (state.linhThach < gia.linhThach || state.luongThuc < gia.luongThuc) {
-    const msg = `Không đủ tài nguyên luyện ${dan.ten}: cần ${gia.linhThach} linh thạch và ${gia.luongThuc} lương thực ` +
-      `(hiện có ${state.linhThach} linh thạch, ${state.luongThuc} lương thực).`;
+  if (state.linhThach < gia.linhThach) {
+    const msg = `Không đủ linh thạch luyện ${dan.ten}: cần ${gia.linhThach} linh thạch (hiện có ${state.linhThach}).`;
     ghiNhat(msg);
     hienThongBao(msg);
   } else {
     state.linhThach -= gia.linhThach;
-    state.luongThuc -= gia.luongThuc;
     state.khoDan[loai]++;
-    ghiNhat(`Luyện thành 1 ${dan.ten} (tốn ${gia.linhThach} linh thạch, ${gia.luongThuc} lương thực), kho đan có ${state.khoDan[loai]} viên.`);
+    ghiNhat(`Luyện thành 1 ${dan.ten} (tốn ${gia.linhThach} linh thạch), kho đan có ${state.khoDan[loai]} viên.`);
   }
   capNhat();
 }
@@ -1887,24 +2227,11 @@ function nangCapSanNghiep(id) {
 }
 
 function quaNgay() {
-  if (!state || state.ketThuc) return;
+  if (!state || state.ketThuc || manTaoHinh) return;
 
   const ngayVuaQua = state.ngay;
   const linhThachDauNgay = state.linhThach;
-  const luongThucDauNgay = state.luongThuc;
   const dong = [];
-
-  // Lương thực: Dược Viên sinh +8/cấp, mỗi đệ tử ăn 2/ngày.
-  // Âm thì kẹp về 0 và tính là đói trong ngày này.
-  state.luongThuc += state.duocVien * 8;
-  state.luongThuc -= state.deTu.length * 2;
-  const doi = state.luongThuc < 0;
-  if (doi) {
-    state.luongThuc = 0;
-    state.danhVong = Math.max(0, state.danhVong - 3);
-    ghiNhat("Lương thực cạn, đệ tử đói kém: hiệu quả giảm nửa, trung thành -10, danh vọng -3.");
-    dong.push("🌾 Đói: hết lương thực, hiệu quả tu luyện/săn giảm nửa, rủi ro săn +5, trung thành -10, danh vọng -3.");
-  }
 
   // Hoạt động của từng đệ tử.
   for (const d of state.deTu) {
@@ -1921,14 +2248,12 @@ function quaNgay() {
       let tang = 3 + d.tuChat * 0.7 + state.tangKinh * 1.2;
       tang *= heSoLinhCan(d) * (1 + (hieuUngDeTu(d, state).tuLuyen || 0) / 100);
       if (d.sungSuc) tang *= 1.5;
-      if (doi) tang *= 0.5;
       d.tuVi += Math.max(1, Math.round(tang));
       d.sungSuc = false;
     } else if (d.nhiemVu === "saYeuThu") {
       const hieuUng = hieuUngDeTu(d, state);
       let ruiRo = kep(22 - d.canhGioi * 3 - d.tuChat + (hieuUng.ruiRo || 0), 3, 40);
       if (d.sungSuc) ruiRo = Math.ceil(ruiRo / 2);
-      if (doi) ruiRo += 5;
       const sungSuc = d.sungSuc;
       d.sungSuc = false;
       if (ngauNhien(100) < ruiRo) {
@@ -1939,7 +2264,6 @@ function quaNgay() {
         let thuong = 12 + d.canhGioi * 14 + ngauNhien(11);
         thuong *= 1 + (hieuUng.san || 0) / 100;
         if (sungSuc) thuong *= 1.3;
-        if (doi) thuong *= 0.5;
         thuong = Math.max(1, Math.round(thuong));
         state.linhThach += thuong;
         if (ngauNhien(100) < 40) state.danhVong += 1;
@@ -1951,33 +2275,16 @@ function quaNgay() {
     }
   }
 
-  // Trung thành: ngày đủ ăn +2, ngày đói -10 (điềm tĩnh chỉ -5); nghỉ ngơi +5 thêm;
+  // Trung thành: mỗi ngày +2; nghỉ ngơi +5 thêm;
   // hòa đồng/thiên phú Nhân Hòa/An Tâm Phù cộng thêm mỗi ngày.
   for (const d of state.deTu) {
     const hieuUng = hieuUngDeTu(d, state);
-    let thayDoi = doi
-      ? (hieuUng.doiTrungThanh !== null ? hieuUng.doiTrungThanh : -10)
-      : 2;
+    let thayDoi = 2;
     thayDoi += hieuUng.trungThanh || 0;
     if (d.nhiemVu === "nghi") thayDoi += 5;
     d.trungThanh = kep(d.trungThanh + thayDoi, 0, 100);
   }
 
-  // Đói mà trung thành về 0 thì đệ tử rời tông.
-  if (doi) {
-    const roi = state.deTu.filter((d) => d.trungThanh <= 0);
-    if (roi.length) {
-      for (const d of roi) {
-        const pk = phapKhiCua(d, state);
-        if (pk) pk.nguoiDung = null;
-      }
-      state.deTu = state.deTu.filter((d) => d.trungThanh > 0);
-      for (const d of roi) {
-        ghiNhat(`${d.ten} hết trung thành vì đói kém, đã rời tông.`);
-        dong.push(`🚪 ${d.ten} hết trung thành vì đói kém, đã rời tông.`);
-      }
-    }
-  }
 
   // Ai đã đủ tu vi đột phá.
   for (const d of state.deTu) {
@@ -2036,11 +2343,10 @@ function quaNgay() {
   const tinMoi = damBaoTinTuc(state);
   dong.push(`📰 Tin tức thị trường: ${tinMoi.moTa}`);
 
-  // Dòng đầu báo cáo: thu/chi linh thạch, lương thực và số đệ tử còn lại.
+  // Dòng đầu báo cáo: thu/chi linh thạch và số đệ tử hiện có.
   dong.unshift(
     `Thu/chi: linh thạch ${dinhDangDelta(state.linhThach - linhThachDauNgay)}, ` +
-    `lương thực ${dinhDangDelta(state.luongThuc - luongThucDauNgay)}, ` +
-    `đệ tử còn ${state.deTu.length} người.`
+    `đệ tử hiện có ${state.deTu.length} người.`
   );
   state.baoCaoCuoi = { ngay: ngayVuaQua, dong };
 
@@ -2048,22 +2354,16 @@ function quaNgay() {
 }
 
 function batDauMoi() {
+  if (manTaoHinh) return;
   const moiTruong = typeof window !== "undefined" ? window : globalThis;
   if (typeof moiTruong.confirm === "function" &&
       !moiTruong.confirm("Bắt đầu lại sẽ xóa tiến trình hiện tại. Tiếp tục?")) {
     return;
   }
-  let ten = TEN_MAC_DINH;
-  if (typeof moiTruong.prompt === "function") {
-    const nhap = moiTruong.prompt("Đặt tên cho tông môn:", TEN_MAC_DINH);
-    if (nhap === null || nhap === undefined) return;
-    ten = chuoiSach(nhap, 30);
-    if (!ten) return;
-  }
-  state = taoGameMoi(ten);
+  state = taoGameMoi(TEN_MAC_DINH);
   tabHienTai = TAB_SON_MON;
   popupCongTrinh = null;
-  capNhat();
+  moManTaoHinh("moi");
 }
 
 // ---------- Hiển thị ----------
@@ -2093,11 +2393,23 @@ function renderAll() {
   if (!state || typeof document === "undefined") return;
   const tenTong = $("ten-tong-mon");
   if (!tenTong) return;
-  tenTong.textContent = state.ten;
-  $("buoc-ngay").textContent = `Ngày ${state.ngay} · v${PHIEN_BAN}`;
-  const toiDa = maxDeTu(state);
-  $("quy-mo-fill").style.width = `${Math.min(100, (state.deTu.length / toiDa) * 100)}%`;
-  $("quy-mo-text").textContent = `${state.deTu.length}/${toiDa}`;
+  tenTong.textContent = manTaoHinh && manTaoHinh.tenTong ? manTaoHinh.tenTong : state.ten;
+  $("buoc-ngay").textContent = manTaoHinh
+    ? `Tạo Tông Chủ · v${PHIEN_BAN}`
+    : `Ngày ${state.ngay} · v${PHIEN_BAN}`;
+  const avatar = $("avatar-tong-chu");
+  if (avatar) {
+    const nh = manTaoHinh ? manTaoHinh.ngoaiHinh
+      : state.tongChu ? state.tongChu.ngoaiHinh : null;
+    avatar.innerHTML = nh ? svgTongChu(nh, true) : "🧘";
+  }
+  const qm = quyMoTongMon(state.deTu.length);
+  const nhanQm = $("quy-mo-nhan");
+  if (nhanQm) nhanQm.textContent = `Quy mô: ${qm.ten}`;
+  $("quy-mo-fill").style.width = `${qm.phanTram}%`;
+  $("quy-mo-text").textContent = qm.mocTiep
+    ? `${state.deTu.length} đệ tử · mốc ${qm.mocTiep}`
+    : `${state.deTu.length} đệ tử`;
   renderChiSo();
   renderManHinh();
 }
@@ -2106,9 +2418,8 @@ function renderChiSo() {
   const hop = $("chi-so");
   if (!hop) return;
   hop.innerHTML = [
-    ["👥", `${state.deTu.length}/${maxDeTu(state)}`, "Đệ tử"],
+    ["👥", state.deTu.length, "Đệ tử (không giới hạn)"],
     ["💎", state.linhThach, "Linh thạch"],
-    ["🌾", state.luongThuc, "Lương thực"],
     ["⭐", state.danhVong, "Danh vọng"],
   ].map(([icon, so, nhan]) => `
     <div class="o-chi-so">
@@ -2120,7 +2431,8 @@ function renderChiSo() {
 function renderManHinh() {
   const man = $("man-hinh");
   if (!man) return;
-  if (tabHienTai === TAB_DE_TU) man.innerHTML = htmlDeTu();
+  if (manTaoHinh) man.innerHTML = htmlManTaoHinh();
+  else if (tabHienTai === TAB_DE_TU) man.innerHTML = htmlDeTu();
   else if (tabHienTai === TAB_KY_NGO) man.innerHTML = htmlKyNgo();
   else if (tabHienTai === TAB_SAN_NGHIEP) man.innerHTML = htmlSanNghiep();
   else if (tabHienTai === TAB_LINH_MACH) man.innerHTML = htmlLinhMach();
@@ -2163,8 +2475,8 @@ function htmlMucTieu() {
       ).join("")
     : `<p>🎯 Đã hoàn thành mọi mục tiêu tông môn.</p>`;
   const moc = [
-    [25, "tối đa 8 đệ tử, ứng viên tư chất tối thiểu 2"],
-    [60, "tối đa 10 đệ tử, ứng viên tư chất từ 3"],
+    [25, "ứng viên tư chất tối thiểu 2, thu nhận còn 45 linh thạch"],
+    [60, "ứng viên tư chất từ 3, thu nhận còn 40 linh thạch"],
     [100, "kỳ ngộ tốt (thương đoàn, ngộ đạo, mưa linh khí...) xuất hiện nhiều hơn"],
   ].map(([diem, moTa]) =>
     `<p>${state.danhVong >= diem ? "✅" : "⭐"} Danh vọng ${diem}: ${moTa}</p>`
@@ -2173,7 +2485,7 @@ function htmlMucTieu() {
     <section class="the muc-tieu">
       <h3>🎯 Mục tiêu tông môn</h3>
       ${dongMucTieu}
-      <p class="mo">Mốc danh vọng (hiện tại ${thoat(state.danhVong)}, tối đa ${maxDeTu(state)} đệ tử):</p>
+      <p class="mo">Mốc danh vọng (hiện tại ${thoat(state.danhVong)}; đệ tử không giới hạn, giá thu nhận hiện tại ${giaThuNhan(state)} linh thạch):</p>
       ${moc}
     </section>`;
 }
@@ -2183,11 +2495,11 @@ const CONG_TRINH = [
   { id: "tang-kinh", icon: "📚", ten: "Tàng Kinh Các", cot: 0, hang: 0,
     moTa: "Nơi cất công pháp của tông môn. Cấp càng cao, đệ tử tu luyện càng nhanh và tỉ lệ đột phá càng tốt." },
   { id: "dai-dien", icon: "🏯", ten: "Đại Điện", cot: 1, hang: 0,
-    moTa: "Chính điện của Vạn Cổ Thiên Tông, nơi thu nhận đệ tử mới vào tông." },
+    moTa: "Chính điện của tông môn, nơi thu nhận đệ tử mới vào tông. Số đệ tử không giới hạn." },
   { id: "luyen-khi", icon: "⚒️", ten: "Luyện Khí Các", cot: 2, hang: 0,
     moTa: "Lò rèn pháp khí cho đệ tử: kiếm tăng săn yêu thú, giáp giảm rủi ro, ngọc tăng tu luyện, phù giữ trung thành. Rèn xong qua tab Đệ Tử trang bị." },
   { id: "duoc-vien", icon: "🌿", ten: "Dược Viên", cot: 0, hang: 1,
-    moTa: "Vườn linh dược của tông môn. Mỗi cấp sinh thêm lương thực mỗi ngày." },
+    moTa: "Vườn linh dược của tông môn. Mỗi cấp giảm 3 linh thạch giá luyện đan ở Luyện Đan Phòng." },
   { id: "thien-bi", icon: "🗿", ten: "Thiên Bi Đài", cot: 1, hang: 1,
     moTa: "Đài đá giữa sơn môn, nơi khôi phục 9 mảnh Thiên Bi của truyền thừa Vạn Cổ. Hệ Thiên Bi mở ở Đợt E (0.7.0)." },
   { id: "luyen-dan", icon: "⚗️", ten: "Luyện Đan Phòng", cot: 2, hang: 1,
@@ -2201,7 +2513,7 @@ const CONG_TRINH = [
 ];
 
 function chipCongTrinh(ct) {
-  const soDe = `${state.deTu.length}/${maxDeTu(state)}`;
+  const soDe = `${state.deTu.length} đệ tử`;
   if (ct.id === "tang-kinh") return `${ct.icon} ${ct.ten} · Cấp ${state.tangKinh}/${MAX_CONG_TRINH}`;
   if (ct.id === "duoc-vien") return `${ct.icon} ${ct.ten} · Cấp ${state.duocVien}/${MAX_CONG_TRINH}`;
   if (ct.id === "dai-dien") return `${ct.icon} ${ct.ten} · ${soDe}`;
@@ -2237,7 +2549,7 @@ function htmlSonMon() {
       <p class="goi-y-tranh">👆 Chạm vào công trình trong tranh để thao tác</p>` : ""}
       <div class="canh-chu">
         <div class="canh-ten">${thoat(state.ten)}</div>
-        <div class="canh-phu">Ngày ${thoat(state.ngay)} · ${state.deTu.length}/${maxDeTu(state)} đệ tử · Danh vọng ${thoat(state.danhVong)} · Khôi phục truyền thừa Vạn Cổ</div>
+        <div class="canh-phu">Ngày ${thoat(state.ngay)} · ${state.deTu.length} đệ tử · Danh vọng ${thoat(state.danhVong)} · Khôi phục truyền thừa Vạn Cổ</div>
       </div>
     </section>
     ${htmlBaoCao()}
@@ -2248,18 +2560,16 @@ function htmlSonMon() {
 function htmlPopupCongTrinh() {
   const ct = CONG_TRINH.find((c) => c.id === popupCongTrinh);
   if (!ct) return "";
-  const soDe = `${state.deTu.length}/${maxDeTu(state)}`;
+  const soDe = `${state.deTu.length} đệ tử`;
   let trangThai = "";
   let hanhDong = "";
   if (ct.id === "dai-dien") {
     damBaoUngVien();
-    const daySuat = state.deTu.length >= maxDeTu(state);
-    const thieuTien = state.linhThach < GIA_THU_NHAN;
-    const canhBao = daySuat
-      ? `<p class="canh-bao">⚠️ Tông môn đã đủ ${maxDeTu(state)} đệ tử, tăng danh vọng để mở thêm suất.</p>`
-      : thieuTien
-        ? `<p class="canh-bao">⚠️ Chưa đủ ${GIA_THU_NHAN} linh thạch để thu nhận (hiện có ${thoat(state.linhThach)}).</p>`
-        : "";
+    const gia = giaThuNhan(state);
+    const thieuTien = state.linhThach < gia;
+    const canhBao = thieuTien
+      ? `<p class="canh-bao">⚠️ Chưa đủ ${gia} linh thạch để thu nhận (hiện có ${thoat(state.linhThach)}).</p>`
+      : "";
     const theUngVien = state.ungVien.danhSach.map((uv, i) => {
       const mt = moTaThuocTinh(uv);
       const sao = "★".repeat(uv.tuChat) + "☆".repeat(5 - uv.tuChat);
@@ -2271,11 +2581,11 @@ function htmlPopupCongTrinh() {
           <p class="mo">Tính cách: ${mt.tinhCach}</p>
           <p class="mo">Thiên phú chính: ${mt.thienPhuChinh}</p>
           <p class="mo">Thiên phú phụ: ${mt.thienPhuPhu}</p>
-          <button class="nut nut-popup" data-action="chon-ung-vien" data-idx="${i}">Chọn ${thoat(uv.ten)} · ${GIA_THU_NHAN} linh thạch</button>
+          <button class="nut nut-popup" data-action="chon-ung-vien" data-idx="${i}">Chọn ${thoat(uv.ten)} · ${gia} linh thạch</button>
         </div>`;
     }).join("");
-    trangThai = `<p>👥 Đệ tử hiện tại: <strong>${soDe}</strong> · Linh thạch: <strong>${thoat(state.linhThach)}</strong></p>
-      <p class="mo">Ba ứng viên hôm nay, chọn 1 người nhập tông. Ứng viên giữ nguyên trong ngày, qua ngày mới đổi lượt.</p>
+    trangThai = `<p>👥 Đệ tử hiện tại: <strong>${soDe}</strong> (không giới hạn) · Linh thạch: <strong>${thoat(state.linhThach)}</strong></p>
+      <p class="mo">Ba ứng viên hôm nay, chọn 1 người nhập tông với giá ${gia} linh thạch (từ đệ tử thứ 7 giá tăng dần 5 linh thạch/người, danh vọng cao được giảm). Ứng viên giữ nguyên trong ngày, qua ngày mới đổi lượt.</p>
       ${canhBao}
       <div class="luoi-ung-vien">${theUngVien}</div>`;
     hanhDong = `<button class="nut nut-popup nut-phu" data-action="doi-ung-vien">🔄 Đổi lượt ứng viên · ${GIA_DOI_UNG_VIEN} linh thạch</button>`;
@@ -2286,10 +2596,10 @@ function htmlPopupCongTrinh() {
         <div class="the-kho">
           <div><strong>${dan.icon} ${dan.ten}</strong> · Kho: <strong>${state.khoDan[loai]} viên</strong>
             <p class="mo">${dan.moTa}</p></div>
-          <button class="nut" data-action="luyen-dan" data-loai="${loai}">Luyện · ${gia.linhThach} linh thạch + ${gia.luongThuc} lương thực</button>
+          <button class="nut" data-action="luyen-dan" data-loai="${loai}">Luyện · ${gia.linhThach} linh thạch</button>
         </div>`;
     }).join("");
-    trangThai = `<p>💎 Linh thạch: <strong>${thoat(state.linhThach)}</strong> · 🌾 Lương thực: <strong>${thoat(state.luongThuc)}</strong> · 🌿 Dược Viên cấp ${state.duocVien} giảm ${state.duocVien * 2} lương thực mỗi viên</p>
+    trangThai = `<p>💎 Linh thạch: <strong>${thoat(state.linhThach)}</strong> · 🌿 Dược Viên cấp ${state.duocVien} giảm ${state.duocVien * 3} linh thạch giá luyện mỗi viên</p>
       ${dongDan}
       <p class="mo">Luyện xong qua tab Đệ Tử, bấm nút đan trên thẻ từng đệ tử để cho dùng.</p>`;
     hanhDong = `<button class="nut nut-popup" data-action="mo-tab" data-tab="${TAB_DE_TU}">Qua tab Đệ Tử dùng đan</button>`;
@@ -2340,7 +2650,7 @@ function htmlPopupCongTrinh() {
       <p class="mo">Góp/rút vốn và nâng cấp sản nghiệp ở tab Sản Nghiệp. Rút vốn phí ${PHI_RUT_VON}%.</p>`;
     hanhDong = `<button class="nut nut-popup" data-action="mo-tab" data-tab="${TAB_SAN_NGHIEP}">Qua tab Sản Nghiệp đầu tư</button>`;
   } else {
-    trangThai = `<p class="mo">Công trình này chưa mở hệ chơi trong bản 0.5.0.</p>`;
+    trangThai = `<p class="mo">Công trình này chưa mở hệ chơi trong bản 0.5.1.</p>`;
   }
   return `
     <div class="popup-nen" data-action="dong-popup">
@@ -2354,6 +2664,102 @@ function htmlPopupCongTrinh() {
       </div>
     </div>`;
 }
+
+
+// ---------- Màn tạo hình Tông Chủ + thẻ Tông Chủ ----------
+
+function htmlChonPhanTaoHinh(tieuDe, phan, danhSach) {
+  const nut = danhSach.map((muc) => {
+    const dangChon = manTaoHinh.ngoaiHinh[phan] === muc.id;
+    // Xem trước nhỏ: ghép phần đang xét lên ngoại hình hiện tại.
+    const thu = { ...manTaoHinh.ngoaiHinh, [phan]: muc.id };
+    return `<button type="button" class="o-tao-hinh${dangChon ? " dang-chon" : ""}"
+      data-action="tao-chon" data-phan="${phan}" data-id="${muc.id}"
+      aria-pressed="${dangChon}">
+      <span class="o-tao-hinh-anh">${svgTongChu(thu, phan === "mat" || phan === "mieng" || phan === "toc")}</span>
+      <span class="o-tao-hinh-ten">${thoat(muc.ten)}</span>
+    </button>`;
+  }).join("");
+  return `<h4 class="tao-hinh-muc">${tieuDe}</h4><div class="luoi-tao-hinh">${nut}</div>`;
+}
+
+function htmlManTaoHinh() {
+  const xt = xuatThanTheoId(manTaoHinh.xuatThan) || XUAT_THAN[0];
+  const tieuDe = manTaoHinh.cheDo === "moi"
+    ? "🏯 Lập tông môn mới"
+    : manTaoHinh.cheDo === "hoan-thien"
+      ? "🏯 Hoàn thiện Tông Chủ"
+      : "🏯 Nhà Của Ta — Đổi ngoại hình";
+  const moTa = manTaoHinh.cheDo === "moi"
+    ? "Tạo Tông Chủ của bạn: chọn ngoại hình, đặt tên tông môn và gieo xuất thân ngẫu nhiên trước khi vào chơi."
+    : manTaoHinh.cheDo === "hoan-thien"
+      ? "Tiến trình hiện tại được giữ nguyên. Hãy tạo Tông Chủ và gieo xuất thân để chơi tiếp."
+      : "Đổi mắt, miệng, tóc và trang phục của Tông Chủ. Xuất thân giữ nguyên, lưu ngay khi xác nhận.";
+  const phanXuatThan = manTaoHinh.cheDo === "doi"
+    ? `<div class="the-xuat-than">
+        <p>${xt.icon} <strong>Xuất thân: ${thoat(xt.ten)}</strong></p>
+        <p class="mo">${thoat(xt.moTa)}</p>
+        <p class="mo">Thưởng khởi đầu đã nhận: ${thoat(xt.thuong)}.</p>
+      </div>`
+    : `<div class="the-xuat-than">
+        <p>${xt.icon} <strong>Xuất thân ngẫu nhiên: ${thoat(xt.ten)}</strong></p>
+        <p class="mo">${thoat(xt.moTa)}</p>
+        <p>🎁 Thưởng khởi đầu: <strong>${thoat(xt.thuong)}</strong></p>
+        <button type="button" class="nut nut-phu" data-action="tao-gieo-xuat-than">🎲 Gieo lại xuất thân</button>
+      </div>`;
+  const nhanXacNhan = manTaoHinh.cheDo === "doi" ? "💾 Lưu ngoại hình" : "🏯 Lập Tông";
+  return `
+    <section class="the man-tao-hinh">
+      <h3>${tieuDe}</h3>
+      <p class="mo">${moTa}</p>
+      <div class="tao-hinh-dau">
+        <div class="xem-truoc-tong-chu">${svgTongChu(manTaoHinh.ngoaiHinh, false)}</div>
+        <div class="tao-hinh-thong-tin">
+          <label class="nhan-nhap">Tên Tông Chủ
+            <input id="nhap-ten-tong-chu" class="o-nhap" type="text" maxlength="30"
+              placeholder="Ví dụ: Hậu" value="${thoat(manTaoHinh.tenTongChu)}">
+          </label>
+          <label class="nhan-nhap">Tên tông môn
+            <input id="nhap-ten-tong" class="o-nhap" type="text" maxlength="30"
+              placeholder="${TEN_MAC_DINH}" value="${thoat(manTaoHinh.tenTong)}">
+          </label>
+          <button type="button" class="nut nut-phu nut-ngau-nhien" data-action="tao-ngau-nhien">🎲 Ngẫu nhiên ngoại hình</button>
+          <p class="mo">Chọn mắt, miệng, tóc, trang phục ở dưới; nhân vật đổi ngay. Sau này đổi lại được ở tab Tông Môn.</p>
+        </div>
+      </div>
+      ${htmlChonPhanTaoHinh("Mắt", "mat", MAT_TONG_CHU)}
+      ${htmlChonPhanTaoHinh("Miệng", "mieng", MIENG_TONG_CHU)}
+      ${htmlChonPhanTaoHinh("Tóc", "toc", TOC_TONG_CHU)}
+      ${htmlChonPhanTaoHinh("Trang phục", "trangPhuc", TRANG_PHUC_TONG_CHU)}
+      ${phanXuatThan}
+      <button type="button" class="nut nut-popup nut-lap-tong" data-action="tao-xac-nhan">${nhanXacNhan}</button>
+    </section>`;
+}
+
+function htmlTheTongChu() {
+  const tc = state.tongChu;
+  if (!tc) {
+    return `<section class="the the-tong-chu"><h3>👑 Tông Chủ</h3>
+      <p class="mo">Chưa có Tông Chủ.</p>
+      <button type="button" class="nut nut-popup" data-action="mo-tao-hinh">Tạo Tông Chủ</button></section>`;
+  }
+  const xt = xuatThanTheoId(tc.xuatThan);
+  return `
+    <section class="the the-tong-chu">
+      <div class="tong-chu-dau">
+        <div class="xem-truoc-tong-chu xem-truoc-nho">${svgTongChu(tc.ngoaiHinh, false)}</div>
+        <div class="tong-chu-thong-tin">
+          <h3>👑 Tông Chủ ${thoat(tc.ten)}</h3>
+          <p><strong>${thoat(state.ten)}</strong> · Lập tông ngày ${thoat(tc.ngayLap)} · Nay ngày ${thoat(state.ngay)}</p>
+          <p>${xt ? `${xt.icon} Xuất thân: <strong>${thoat(xt.ten)}</strong>` : ""}</p>
+          <p class="mo">${xt ? thoat(xt.moTa) : ""}</p>
+          <p class="mo">Thưởng xuất thân: ${xt ? thoat(xt.thuong) : ""} · Đệ tử hiện có: ${state.deTu.length} người (không giới hạn)</p>
+        </div>
+      </div>
+      <button type="button" class="nut nut-popup" data-action="mo-tao-hinh">🎨 Đổi ngoại hình Tông Chủ</button>
+    </section>`;
+}
+
 
 function htmlKyNgo() {
   const kn = damBaoKyNgo(state);
@@ -2416,11 +2822,12 @@ function htmlLinhMach() {
   return `<section class="the"><h3>💠 Linh Mạch</h3>
     <p>Mua bán phần linh mạch, giá dao động theo linh khí thiên địa, có biểu đồ và chỉ số tổng.</p>
     <p>📚 Tàng Kinh Các: <strong>Cấp ${state.tangKinh}/${MAX_CONG_TRINH}</strong> · 🌿 Dược Viên: <strong>Cấp ${state.duocVien}/${MAX_CONG_TRINH}</strong> · 💎 Linh thạch: <strong>${thoat(state.linhThach)}</strong></p>
-    <p class="mo">Hệ Linh Mạch mở ở Đợt D (0.6.0). Bản 0.5.0 chưa mua bán được.</p></section>`;
+    <p class="mo">Hệ Linh Mạch mở ở Đợt D (0.6.0). Bản 0.5.1 chưa mua bán được.</p></section>`;
 }
 
 function htmlTongMonTab() {
-  return `${htmlMucTieu()}
+  return `${htmlTheTongChu()}
+    ${htmlMucTieu()}
     <section class="the"><h3>📜 Nhật Ký Tông Môn</h3>${htmlNhatKy()}</section>`;
 }
 
@@ -2428,7 +2835,7 @@ function htmlLichLuyen() {
   const san = state.deTu.filter((d) => d.nhiemVu === "saYeuThu").length;
   return `<section class="the"><h3>🗺️ Lịch Luyện</h3>
     <p>Cử đội đệ tử xuống núi lịch luyện và mang hàng buôn giữa các vùng, nơi nào đang khát hàng thì giá cao.</p>
-    <p>👥 Đệ tử: <strong>${state.deTu.length}/${maxDeTu(state)}</strong> · Đang săn yêu thú: <strong>${san}</strong></p>
+    <p>👥 Đệ tử: <strong>${state.deTu.length}</strong> · Đang săn yêu thú: <strong>${san}</strong></p>
     <p class="mo">Bản đồ Lịch Luyện mở ở Đợt D (0.6.0). Hiện tại đệ tử săn yêu thú quanh sơn môn qua nhiệm vụ ở tab Đệ Tử.</p>
     <button class="nut nut-popup" data-action="mo-tab" data-tab="${TAB_DE_TU}">Giao nhiệm vụ săn yêu thú</button></section>`;
 }
@@ -2551,7 +2958,7 @@ function ganSuKienGiaoDien() {
   if (thanhTab) {
     thanhTab.addEventListener("click", (e) => {
       const tab = e.target.closest ? e.target.closest(".tab") : null;
-      if (!tab) return;
+      if (!tab || manTaoHinh) return;
       tabHienTai = tab.dataset.tab;
       renderManHinh();
     });
@@ -2589,6 +2996,34 @@ function ganSuKienGiaoDien() {
       rutVonSanNghiep(nut.dataset.id, nut.dataset.so === "het" ? null : Number(nut.dataset.so));
     }
     else if (hanhDong === "nang-cap-san-nghiep") nangCapSanNghiep(nut.dataset.id);
+    else if (hanhDong === "mo-tao-hinh") moManTaoHinh(state.tongChu ? "doi" : "hoan-thien");
+    else if (hanhDong === "tao-chon" && manTaoHinh) {
+      const phan = nut.dataset.phan;
+      if (["mat", "mieng", "toc", "trangPhuc"].includes(phan)) {
+        manTaoHinh.ngoaiHinh[phan] = nut.dataset.id;
+        renderAll();
+      }
+    }
+    else if (hanhDong === "tao-ngau-nhien" && manTaoHinh) {
+      manTaoHinh.ngoaiHinh = ngoaiHinhNgauNhien();
+      renderAll();
+    }
+    else if (hanhDong === "tao-gieo-xuat-than" && manTaoHinh && manTaoHinh.cheDo !== "doi") {
+      const conLai = XUAT_THAN.filter((x) => x.id !== manTaoHinh.xuatThan);
+      manTaoHinh.xuatThan = chonNgau(conLai).id;
+      renderAll();
+    }
+    else if (hanhDong === "tao-xac-nhan") xacNhanTaoHinh();
+  });
+
+  man.addEventListener("input", (e) => {
+    if (!manTaoHinh || !e.target) return;
+    if (e.target.id === "nhap-ten-tong-chu") manTaoHinh.tenTongChu = e.target.value;
+    else if (e.target.id === "nhap-ten-tong") {
+      manTaoHinh.tenTong = e.target.value;
+      const tenTong = $("ten-tong-mon");
+      if (tenTong) tenTong.textContent = e.target.value || TEN_MAC_DINH;
+    }
   });
 
   man.addEventListener("change", (e) => {
@@ -2610,6 +3045,11 @@ function khoiTao() {
     capNhat();
   } finally {
     dangKhoiTao = false;
+  }
+  // Ván mới/save hỏng: tạo Tông Chủ trước khi chơi.
+  // Save cũ chưa có Tông Chủ: hoàn thiện một lần, giữ nguyên tiến trình.
+  if (!state.tongChu) {
+    moManTaoHinh(ketQuaTaiGame === "co-save" ? "hoan-thien" : "moi");
   }
 }
 
@@ -2641,6 +3081,13 @@ try {
     tranVonSanNghiep, giaNangCapSanNghiep,
     gopVonSanNghiep, rutVonSanNghiep, nangCapSanNghiep,
     htmlKyNgo, htmlSanNghiep, htmlSuKien,
+    MAT_TONG_CHU, MIENG_TONG_CHU, TOC_TONG_CHU, TRANG_PHUC_TONG_CHU, XUAT_THAN,
+    giaThuNhan, quyMoTongMon, svgTongChu, ngoaiHinhNgauNhien, chuanHoaTongChu,
+    moManTaoHinh, xacNhanTaoHinh, htmlManTaoHinh, htmlTheTongChu, htmlTongMonTab,
+  });
+  Object.defineProperty(globalThis, "manTaoHinh", {
+    configurable: true, enumerable: true,
+    get: () => manTaoHinh, set: (v) => { manTaoHinh = v; },
   });
 } catch (e) {
   // Môi trường không cho gắn global thì game trong trình duyệt vẫn chạy bình thường.

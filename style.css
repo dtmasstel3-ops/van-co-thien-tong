@@ -583,3 +583,53 @@ body {
 }
 .the-san-nghiep p { margin: 4px 0; }
 .hang-san-nghiep { flex-wrap: wrap; margin-top: 8px; }
+
+/* ---------- 0.5.1: Tông Chủ, tạo hình chibi, bỏ kho dự trữ ---------- */
+.chi-so { grid-template-columns: repeat(3, 1fr); }
+.avatar { overflow: hidden; padding: 0; background: radial-gradient(circle at 35% 30%, #fff3cf, var(--vien-nhat)); }
+.avatar .svg-tong-chu { width: 100%; height: 100%; display: block; }
+.svg-tong-chu { display: block; width: 100%; height: auto; }
+.man-tao-hinh h3 { margin: 0 0 6px; font-family: Georgia, "Times New Roman", serif; font-size: 1.3rem; }
+.tao-hinh-dau { display: flex; gap: 12px; align-items: stretch; margin: 12px 0; }
+.xem-truoc-tong-chu {
+  flex: 0 0 42%; max-width: 190px;
+  background: linear-gradient(#fdf6e0, #f3e5c3);
+  border: 3px solid var(--vien); border-radius: 16px;
+  padding: 8px; display: flex; align-items: flex-end;
+}
+.tao-hinh-thong-tin { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.nhan-nhap { display: block; font-weight: 700; font-size: .9rem; }
+.o-nhap {
+  display: block; width: 100%; margin-top: 4px; padding: 10px;
+  font: inherit; color: var(--chu); background: #fffdf5;
+  border: 2px solid var(--vien-nhat); border-radius: 10px; min-height: 44px;
+}
+.o-nhap:focus { outline: 3px solid rgba(217,161,58,.5); border-color: var(--vien); }
+.nut-ngau-nhien { width: 100%; padding: 11px; }
+.tao-hinh-muc { margin: 16px 0 8px; font-size: 1rem; }
+.luoi-tao-hinh { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.o-tao-hinh {
+  padding: 6px 4px 8px; color: var(--chu); background: #fffdf5;
+  border: 2px solid var(--vien-nhat); border-radius: 14px; cursor: pointer;
+  min-height: 44px; text-align: center;
+}
+.o-tao-hinh.dang-chon { border-color: var(--do); box-shadow: inset 0 0 0 2px rgba(183,71,58,.35); background: #fff6e8; }
+.o-tao-hinh-anh { display: block; border-radius: 10px; overflow: hidden; background: linear-gradient(#fdf6e0,#f3e5c3); }
+.o-tao-hinh-ten { display: block; margin-top: 5px; font-size: .72rem; font-weight: 700; line-height: 1.25; }
+.the-xuat-than {
+  margin-top: 18px; padding: 12px; background: #f3ecd4;
+  border: 2px solid var(--vien-nhat); border-radius: 14px;
+}
+.the-xuat-than p { margin: 4px 0; }
+.nut-lap-tong { font-size: 1.1rem; padding: 14px; }
+.tong-chu-dau { display: flex; gap: 12px; align-items: stretch; }
+.xem-truoc-nho { flex-basis: 34%; max-width: 150px; }
+.tong-chu-thong-tin { flex: 1; min-width: 0; }
+.tong-chu-thong-tin h3 { margin: 0 0 6px; font-family: Georgia, "Times New Roman", serif; }
+.tong-chu-thong-tin p { margin: 4px 0; }
+@media (max-width: 420px) {
+  .luoi-tao-hinh { grid-template-columns: repeat(3, 1fr); }
+  .tao-hinh-dau { gap: 8px; }
+  .xem-truoc-tong-chu { flex-basis: 40%; padding: 5px; }
+  .o-tao-hinh-ten { font-size: .66rem; }
+}
