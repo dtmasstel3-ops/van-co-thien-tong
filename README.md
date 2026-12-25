@@ -1,28 +1,39 @@
-# Tông Môn Tu Tiên
+# Vạn Cổ Thiên Tông
 
-Game quản lý tông môn tu tiên chạy trên trình duyệt. Bạn thu nhận đệ tử, giao nhiệm vụ, đưa họ đột phá cảnh giới và xây dựng tông môn.
+Game quản lý tông môn tu tiên chạy trên trình duyệt. Bạn là Tông chủ, thu nhận đệ tử, giao nhiệm vụ, đưa họ đột phá cảnh giới và khôi phục truyền thừa Vạn Cổ.
+
+**Phiên bản hiện tại: 0.2.0 (Đợt 1 — nền chắc và cân bằng lại)**
 
 ## Cách chơi
 
-Mỗi lượt là một ngày. Bạn đặt nhiệm vụ cho từng đệ tử rồi bấm **Qua ngày**.
+Mỗi lượt là một ngày. Bạn đặt nhiệm vụ cho từng đệ tử rồi bấm **Qua ngày**. Sau mỗi ngày, tab Tông Môn hiện báo cáo tóm tắt và mục tiêu tông môn kèm thưởng.
 
-- **Tu luyện:** đệ tử tăng tu vi nhưng tốn lương thực.
-- **Săn yêu thú:** đệ tử kiếm linh thạch và danh vọng, nhưng có thể bị thương.
-- **Nghỉ ngơi:** đệ tử không làm gì trong ngày.
-- **Đột phá:** khi đủ 100 tu vi, đệ tử thử lên cảnh giới mới. Thất bại sẽ bị thương và mất một phần tu vi.
-- **Công trình:** Tàng Kinh Các giúp tu luyện nhanh hơn, Dược Viên sinh thêm lương thực.
+- **Tu luyện:** đệ tử tăng tu vi. Tu vi cần để đột phá tăng theo cảnh giới: 100 → 150 → 220 → 320. Tu vi dư khi đột phá được giữ lại một nửa.
+- **Săn yêu thú:** kiếm linh thạch và danh vọng, phần thưởng/rủi ro theo cảnh giới, có thể bị thương.
+- **Nghỉ ngơi:** hồi thương nhanh gấp đôi, tăng trung thành và nhận trạng thái **Sung sức** giúp ngày hôm sau tu luyện/săn hiệu quả hơn.
+- **Đột phá:** nút đột phá hiện rõ chi phí linh thạch và tỉ lệ thành công. Thất bại sẽ bị thương và mất một phần tu vi.
+- **Công trình:** Tàng Kinh Các giúp tu luyện nhanh hơn và tăng tỉ lệ đột phá, Dược Viên sinh lương thực mỗi ngày.
+- **Lương thực:** mỗi đệ tử ăn 2 lương thực/ngày. Hết lương thực thì đệ tử giảm hiệu quả, mất trung thành; đói nhiều ngày, đệ tử hết trung thành sẽ rời tông.
+- **Danh vọng:** mốc 25 mở tối đa 8 đệ tử và ứng viên không còn tư chất 1; mốc 60 mở tối đa 10 đệ tử và ứng viên thường có tư chất từ 3; mốc 100 sự kiện tốt xuất hiện nhiều hơn. Mặc định tối đa 6 đệ tử.
+- **Sự kiện:** mọi lựa chọn đều ghi rõ chi phí/phần thưởng, không còn phần thưởng cho không.
 
-**Mục tiêu:** đưa một đệ tử đến cảnh giới Hóa Thần.
+**Mục tiêu:** đưa một đệ tử đến cảnh giới Hóa Thần (thường mất khoảng 90–120 ngày nếu chơi hợp lý).
 **Thua:** tông môn không còn đệ tử và không đủ 50 linh thạch để thu nhận người mới.
 
 ## Chạy game
 
-Mở file `index.html` bằng trình duyệt là chơi được. Hoặc bật GitHub Pages để chơi qua link.
+- Mở file `index.html` bằng trình duyệt là chơi được, kể cả offline.
+- Hoặc chơi qua GitHub Pages: vào repo **Settings → Pages → Build and deployment → Deploy from a branch**, chọn branch `main`, thư mục `/ (root)`, rồi bấm **Save**. Sau ít phút game sẽ có ở địa chỉ dạng `https://dtmasstel3-ops.github.io/van-co-thien-tong/`.
 
-Tiến trình được lưu tự động trong trình duyệt. Nút **Bắt đầu mới** sẽ xóa tiến trình hiện tại.
+Tiến trình được lưu tự động trong trình duyệt (save v3, tự chuyển đổi từ save cũ `tong-mon-tu-tien-v2`; save hỏng sẽ được tạo mới thay vì trắng màn hình). Nút **⚙️ Bắt đầu mới** sẽ xóa tiến trình hiện tại. Xóa dữ liệu trình duyệt sẽ mất tiến trình.
 
 ## Cấu trúc
 
 - `index.html`: giao diện
-- `style.css`: kiểu dáng
+- `style.css`: kiểu dáng (kem sáng, viền nâu vàng, tử đằng/trúc)
 - `game.js`: logic game
+- `assets.js`: ảnh sơn môn và ảnh sự kiện đã tối ưu, nhúng dạng base64 để mở file offline vẫn có ảnh và push qua GitHub connector dạng text được
+
+## Lịch sử phiên bản
+
+- **0.2.0 (Đợt 1):** đổi tên Vạn Cổ Thiên Tông, ảnh sơn môn/sự kiện phong cách chibi màu nước, save v3 migrate an toàn, tên đệ tử không trùng (kho 60 tên), tu vi theo cảnh giới, đột phá hiện chi phí/tỉ lệ, đói kém mất trung thành và đệ tử rời tông, nghỉ ngơi có tác dụng, săn yêu thú cân lại, mốc danh vọng, sự kiện hết cho không, báo cáo qua ngày và mục tiêu tông môn kèm thưởng.

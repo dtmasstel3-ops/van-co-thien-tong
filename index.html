@@ -3,7 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>Tông Môn Tu Tiên</title>
+  <meta name="description" content="Vạn Cổ Thiên Tông — game quản lý tông môn tu tiên, khôi phục truyền thừa Vạn Cổ.">
+  <meta name="theme-color" content="#f7ecd2">
+  <title>Vạn Cổ Thiên Tông</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -11,10 +13,10 @@
     <header class="thanh-tren">
       <div class="avatar" aria-hidden="true">🧘</div>
       <div class="the-ngay">
-        <div class="ten-tong-mon" id="ten-tong-mon">Tông môn</div>
+        <div class="ten-tong-mon" id="ten-tong-mon">Vạn Cổ Thiên Tông</div>
         <div class="buoc-ngay" id="buoc-ngay"></div>
       </div>
-      <button class="nut-tron" id="btn-moi" title="Bắt đầu mới">⚙️</button>
+      <button class="nut-tron" id="btn-moi" title="Bắt đầu mới" aria-label="Bắt đầu mới">⚙️</button>
       <button class="nut-ngay" id="btn-qua-ngay">🔔 Qua ngày</button>
     </header>
 
@@ -45,11 +47,12 @@
     </button>
   </nav>
 
-  <div id="thong-bao" class="an">
+  <div id="thong-bao" class="an" role="dialog" aria-live="polite">
     <p></p>
     <button class="nut" id="dong-thong-bao">Đóng</button>
   </div>
 
+  <script src="assets.js"></script>
   <script src="game.js"></script>
 </body>
 </html>

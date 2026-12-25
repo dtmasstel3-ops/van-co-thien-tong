@@ -410,3 +410,43 @@ button {
 #thong-bao .nut {
   margin-top: 10px;
 }
+
+/* ---------- Đợt 1: ảnh sơn môn, báo cáo, mục tiêu ---------- */
+body {
+  background:
+    radial-gradient(ellipse at 15% -5%, rgba(196, 167, 231, 0.45), transparent 55%),
+    radial-gradient(ellipse at 90% 0%, rgba(159, 220, 168, 0.35), transparent 50%),
+    var(--nen);
+}
+.canh { padding: 0 0 12px; background: var(--giay); }
+.canh::before { display: none; }
+.anh-son-mon {
+  display: block; width: 100%; height: 300px;
+  object-fit: cover; object-position: 50% 32%;
+  border-bottom: 3px solid var(--vien);
+}
+.canh-chu { text-align: center; padding: 10px 10px 2px; }
+.canh-ten {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.35rem; font-weight: 700; color: var(--chu);
+}
+.canh-phu { font-size: 0.82rem; color: var(--chu-mo); margin-top: 2px; }
+.luoi-toa-nha { padding: 10px 10px 0; }
+.anh-su-kien {
+  display: block; width: 100%; aspect-ratio: 4 / 3;
+  object-fit: cover; border-radius: 12px;
+  border: 2px solid var(--vien-nhat); margin-bottom: 10px;
+}
+.bao-cao, .muc-tieu { margin-top: 12px; }
+.bao-cao h3, .muc-tieu h3 { margin: 0 0 6px; font-size: 1rem; }
+.bao-cao p, .muc-tieu p { margin: 4px 0; font-size: 0.9rem; }
+.nut, .lua-chon, .tab, .toa-nha, .nut-ngay { min-height: 44px; }
+.chon { min-height: 44px; min-width: 0; }
+.hang .nut { white-space: nowrap; }
+@media (max-width: 420px) {
+  .anh-son-mon { height: 240px; }
+  .toa-nha .icon { font-size: 1.7rem; }
+  .toa-nha .ten { font-size: 0.82rem; }
+  .hang { flex-wrap: wrap; }
+  .hang .nut { flex: 1; }
+}
