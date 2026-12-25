@@ -2,7 +2,7 @@
 
 Game quản lý tông môn tu tiên chạy trên trình duyệt. Bạn là Tông chủ, thu nhận đệ tử, giao nhiệm vụ, đưa họ đột phá cảnh giới và khôi phục truyền thừa Vạn Cổ.
 
-**Phiên bản hiện tại: 0.2.1 (Đợt 1 + tranh sơn môn ấn được)**
+**Phiên bản hiện tại: 0.2.2 (Đợt 1 + tranh sơn môn ấn được + chống cache)**
 
 ## Cách chơi
 
@@ -38,5 +38,6 @@ Tiến trình được lưu tự động trong trình duyệt (save v3, tự chu
 
 ## Lịch sử phiên bản
 
+- **0.2.2:** chống cache trình duyệt — `index.html` nạp `style.css`/`assets.js`/`game.js` kèm `?v=0.2.2` và meta no-cache để máy đã chơi bản cũ tự lên bản mới, không kẹt phiên bản cũ. Mỗi bản phát hành sau phải tăng `?v=` trong `index.html` theo đúng số phiên bản.
 - **0.2.1:** tranh sơn môn ấn được với 4 vùng chạm (Đại Điện thu nhận, Tàng Kinh Các/Dược Viên nâng cấp, đình đệ tử mở tab Đệ Tử), chip nhãn nổi hiện số đệ tử/cấp công trình theo trạng thái thật, hiệu ứng chạm sáng viền; giữ nguyên 3 nút công trình dưới tranh và save v3 cũ.
 - **0.2.0 (Đợt 1):** đổi tên Vạn Cổ Thiên Tông, ảnh sơn môn/sự kiện phong cách chibi màu nước, save v3 migrate an toàn, tên đệ tử không trùng (kho 60 tên), tu vi theo cảnh giới, đột phá hiện chi phí/tỉ lệ, đói kém mất trung thành và đệ tử rời tông, nghỉ ngơi có tác dụng, săn yêu thú cân lại, mốc danh vọng, sự kiện hết cho không, báo cáo qua ngày và mục tiêu tông môn kèm thưởng.

@@ -1,8 +1,8 @@
-// Vạn Cổ Thiên Tông 0.2.1 — Đợt 1 + tranh sơn môn ấn được (4 vùng chạm).
+// Vạn Cổ Thiên Tông 0.2.2 — Đợt 1 + tranh ấn được + chống cache trình duyệt.
 // Game quản lý tông môn nhẹ: thu nhận đệ tử, giao nhiệm vụ theo ngày,
 // đột phá cảnh giới, nâng công trình, xử lý sự kiện và khôi phục truyền thừa.
 
-const PHIEN_BAN = "0.2.1";
+const PHIEN_BAN = "0.2.2";
 const REALMS = ["Luyện Khí", "Trúc Cơ", "Kim Đan", "Nguyên Anh", "Hóa Thần"];
 // Tu vi cần để đột phá khỏi cảnh giới hiện tại (Luyện Khí -> ... -> Nguyên Anh).
 const TU_VI_CAN = [100, 150, 220, 320];
