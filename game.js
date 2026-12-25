@@ -1,8 +1,8 @@
-// Vạn Cổ Thiên Tông 0.2.0 — Đợt 1: nền chắc và cân bằng lại.
+// Vạn Cổ Thiên Tông 0.2.1 — Đợt 1 + tranh sơn môn ấn được (4 vùng chạm).
 // Game quản lý tông môn nhẹ: thu nhận đệ tử, giao nhiệm vụ theo ngày,
 // đột phá cảnh giới, nâng công trình, xử lý sự kiện và khôi phục truyền thừa.
 
-const PHIEN_BAN = "0.2.0";
+const PHIEN_BAN = "0.2.1";
 const REALMS = ["Luyện Khí", "Trúc Cơ", "Kim Đan", "Nguyên Anh", "Hóa Thần"];
 // Tu vi cần để đột phá khỏi cảnh giới hiện tại (Luyện Khí -> ... -> Nguyên Anh).
 const TU_VI_CAN = [100, 150, 220, 320];
@@ -975,9 +975,26 @@ function htmlMucTieu() {
 
 function htmlTongMon() {
   const anh = anhGame("sonMon");
+  const soDe = `${state.deTu.length}/${maxDeTu(state)}`;
   return `
     <section class="canh">
-      ${anh ? `<img class="anh-son-mon" src="${thoat(anh)}" alt="Sơn môn ${thoat(state.ten)}">` : ""}
+      ${anh ? `
+      <div class="tranh-son-mon">
+        <img class="anh-son-mon" src="${thoat(anh)}" alt="Sơn môn ${thoat(state.ten)}">
+        <button type="button" class="vung-an vung-tang-kinh" data-action="nang-cap" data-loai="tangKinh" aria-label="Tàng Kinh Các, cấp ${state.tangKinh}/${MAX_CONG_TRINH}, chạm để nâng cấp">
+          <span class="chip-tranh">📚 Tàng Kinh Các · Cấp ${state.tangKinh}/${MAX_CONG_TRINH}</span>
+        </button>
+        <button type="button" class="vung-an vung-dai-dien" data-action="thu-nhan" aria-label="Đại Điện, ${soDe} đệ tử, chạm để thu nhận đệ tử">
+          <span class="chip-tranh">🏯 Đại Điện · ${soDe} đệ tử</span>
+        </button>
+        <button type="button" class="vung-an vung-duoc-vien" data-action="nang-cap" data-loai="duocVien" aria-label="Dược Viên, cấp ${state.duocVien}/${MAX_CONG_TRINH}, chạm để nâng cấp">
+          <span class="chip-tranh">🌿 Dược Viên · Cấp ${state.duocVien}/${MAX_CONG_TRINH}</span>
+        </button>
+        <button type="button" class="vung-an vung-de-tu" data-action="mo-tab" data-tab="${TAB_DE_TU}" aria-label="Đình đệ tử, ${soDe} đệ tử, chạm để mở tab Đệ Tử">
+          <span class="chip-tranh">👥 Đệ Tử · ${soDe}</span>
+        </button>
+      </div>
+      <p class="goi-y-tranh">👆 Chạm vào công trình trong tranh để thao tác</p>` : ""}
       <div class="canh-chu">
         <div class="canh-ten">${thoat(state.ten)}</div>
         <div class="canh-phu">Ngày ${thoat(state.ngay)} · ${state.deTu.length}/${maxDeTu(state)} đệ tử · Danh vọng ${thoat(state.danhVong)} · Khôi phục truyền thừa Vạn Cổ</div>
@@ -1104,6 +1121,10 @@ function ganSuKienGiaoDien() {
     const hanhDong = nut.dataset.action;
     if (hanhDong === "thu-nhan") thuNhan();
     else if (hanhDong === "nang-cap") nangCapCongTrinh(nut.dataset.loai);
+    else if (hanhDong === "mo-tab") {
+      tabHienTai = nut.dataset.tab === TAB_DE_TU ? TAB_DE_TU : TAB_TONG_MON;
+      renderManHinh();
+    }
     else if (hanhDong === "dot-pha") dotPha(Number(nut.dataset.id));
     else if (hanhDong === "chon-su-kien") chonSuKien(Number(nut.dataset.idx));
   });
